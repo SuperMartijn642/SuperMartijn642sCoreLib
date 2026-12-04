@@ -139,7 +139,7 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
         for(SlotWidget widget : this.slotWidgets){
             Slot slot = widget.slot();
             if(widget.getX() != slot.x + this.leftPos - 1 || widget.getY() != slot.y + this.topPos - 1){
-                widget.setY(slot.y + this.topPos - 1);
+                widget.setPosition(slot.x + this.leftPos - 1, slot.y + this.topPos - 1);
                 changed = true;
             }
         }
@@ -304,6 +304,16 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
     public Component getNarrationMessage(){
         Component message = this.widget.getNarrationMessage();
         return message == null ? TextComponents.empty().get() : message;
+    }
+
+    /**
+     * The widget draws its own title, so the screen's title stays empty. Vanilla names the group of
+     * {@link Slot.Section#CONTAINER} slots after the screen's title, so return the widget's narration message here.
+     */
+    @Override
+    public Component getTitle(){
+        // Object widgets need the container from initialization to find their object
+        return this.initialized ? this.getNarrationMessage() : super.getTitle();
     }
 
     private static class CustomSlotWidget extends SlotWidget {

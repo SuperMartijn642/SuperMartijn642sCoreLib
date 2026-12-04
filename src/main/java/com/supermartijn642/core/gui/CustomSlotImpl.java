@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -80,10 +81,11 @@ public class CustomSlotImpl extends Slot implements CustomSlot {
     private final boolean scaleItemToSize;
     private final boolean showBackground, showItem, showHighlight;
     private final CustomSlotGroup group;
+    private final Component narrationName;
 
     private boolean active = true;
 
-    private CustomSlotImpl(Container vanillaContainer, int vanillaSlot, int x, int y, int width, int height, Supplier<ItemStack> getter, Consumer<ItemStack> setter, ToIntFunction<ItemStack> inserter, Function<Integer,ItemStack> extractor, ToIntFunction<ItemStack> capacity, Predicate<ItemStack> filter, SlotChangeListener onInsert, SlotChangeListener onExtract, boolean canInsert, boolean canExtract, boolean scaleItemToSize, boolean showBackground, boolean showItem, boolean showHighlight, CustomSlotGroup group){
+    private CustomSlotImpl(Container vanillaContainer, int vanillaSlot, int x, int y, int width, int height, Supplier<ItemStack> getter, Consumer<ItemStack> setter, ToIntFunction<ItemStack> inserter, Function<Integer,ItemStack> extractor, ToIntFunction<ItemStack> capacity, Predicate<ItemStack> filter, SlotChangeListener onInsert, SlotChangeListener onExtract, boolean canInsert, boolean canExtract, boolean scaleItemToSize, boolean showBackground, boolean showItem, boolean showHighlight, CustomSlotGroup group, Component narrationName){
         super(vanillaContainer == null ? EMPTY_CONTAINER : vanillaContainer, vanillaSlot, x, y, getSection(vanillaContainer, vanillaSlot));
         this.width = width;
         this.height = height;
@@ -123,6 +125,7 @@ public class CustomSlotImpl extends Slot implements CustomSlot {
         this.showItem = showItem;
         this.showHighlight = showHighlight;
         this.group = group;
+        this.narrationName = narrationName;
     }
 
     private static Section getSection(Container vanillaContainer, int vanillaSlot){
@@ -190,6 +193,11 @@ public class CustomSlotImpl extends Slot implements CustomSlot {
     @Override
     public CustomSlotGroup getGroup(){
         return this.group;
+    }
+
+    @Override
+    public Component getNarrationName(){
+        return this.narrationName;
     }
 
     @Override
@@ -285,6 +293,7 @@ public class CustomSlotImpl extends Slot implements CustomSlot {
         private boolean scaleItemToSize = false;
         private boolean showBackground = true, showItem = true, showHighlight = true;
         private CustomSlotGroup group;
+        private Component narrationName;
 
         /**
          * Set the original container field for the slot in case mods try to access it directly.
@@ -576,6 +585,12 @@ public class CustomSlotImpl extends Slot implements CustomSlot {
         }
 
         @Override
+        public Builder narrationName(Component narrationName){
+            this.narrationName = narrationName;
+            return this;
+        }
+
+        @Override
         public CustomSlot build(){
             return new CustomSlotImpl(
                 this.vanillaContainer, this.vanillaSlot,
@@ -589,7 +604,7 @@ public class CustomSlotImpl extends Slot implements CustomSlot {
                 this.canInsert, this.canExtract,
                 this.scaleItemToSize,
                 this.showBackground, this.showItem, this.showHighlight,
-                this.group
+                this.group, this.narrationName
             );
         }
     }
