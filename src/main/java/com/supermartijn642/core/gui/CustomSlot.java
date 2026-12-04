@@ -1,5 +1,6 @@
 package com.supermartijn642.core.gui;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -143,6 +144,12 @@ public interface CustomSlot {
          * instance form one group. Without a group, the slot is grouped by its section as in vanilla.
          */
         Builder group(CustomSlotGroup group);
+
+        /**
+         * The name narration reads for this slot, for example 'Fuel'. Without a name, narration reads the name of the
+         * slot's group.
+         */
+        Builder narrationName(Component narrationName);
 
         CustomSlot build();
     }
