@@ -125,8 +125,16 @@ public class GeneratorRegistrationHandler {
 
     @ApiStatus.Internal
     public void registerProviders(FabricDataGenerator dataGenerator, ResourceCache cache){
-        // Create a new pack
-        FabricDataGenerator.Pack pack = dataGenerator.createPack();
+        // Create a new pack, the data generator is shared by all mods and needs to know which mod the pack is for
+        ModContainer container = FabricLoader.getInstance().getModContainer(this.modid)
+            .orElseThrow(() -> new IllegalStateException("Cannot run data generators for unknown modid '" + this.modid + "'!"));
+        FabricDataGenerator.Pack pack;
+        dataGenerator.markModContainerAsActive(container);
+        try{
+            pack = dataGenerator.createPack();
+        }finally{
+            dataGenerator.markModContainerAsActive(null);
+        }
 
         // Resolve and add all the generators and providers
         this.generatorsAndProviders

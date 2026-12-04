@@ -2,8 +2,6 @@ classTweaker v1 official
 
 # AbstractContainerScreen
 accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen quickCraftingRemainder I # quickCraftingRemainder
-accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen SLOT_HIGHLIGHT_BACK_SPRITE Lnet/minecraft/resources/Identifier;
-accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen SLOT_HIGHLIGHT_FRONT_SPRITE Lnet/minecraft/resources/Identifier;
 mutable field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen imageWidth I
 mutable field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen imageHeight I
 # AbstractContainerMenu
@@ -15,6 +13,7 @@ extendable method net/minecraft/world/level/block/state/BlockBehaviour getLootTa
 mutable field net/minecraft/world/level/block/state/BlockBehaviour drops Ljava/util/Optional;
 mutable field net/minecraft/world/level/block/state/BlockBehaviour descriptionId Ljava/lang/String;
 # BlockBehaviour$Properties
+accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties blockSoundSet Ljava/util/Optional;
 accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties canOcclude Z
 accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties descriptionId Lnet/minecraft/resources/DependantName;
 accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties destroyTime F
@@ -35,7 +34,6 @@ accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties
 accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties pushReaction Lnet/minecraft/world/level/material/PushReaction;
 accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties replaceable Z
 accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties requiresCorrectToolForDrops Z
-accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties soundType Lnet/minecraft/world/level/block/SoundType;
 accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties spawnTerrainParticles Z
 accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties speedFactor F
 # BlockEntityRenderState
@@ -68,9 +66,9 @@ accessible field net/minecraft/client/gui/GuiGraphicsExtractor deferredTooltip L
 accessible field net/minecraft/client/gui/GuiGraphicsExtractor minecraft Lnet/minecraft/client/Minecraft; # minecraft
 accessible field net/minecraft/client/gui/GuiGraphicsExtractor scissorStack Lnet/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack;
 accessible field net/minecraft/client/gui/GuiGraphicsExtractor guiSprites Lnet/minecraft/client/renderer/texture/TextureAtlas;
-accessible method net/minecraft/client/gui/GuiGraphicsExtractor innerBlit (Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V
-accessible method net/minecraft/client/gui/GuiGraphicsExtractor innerBlit (Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIFFFFI)V
-accessible method net/minecraft/client/gui/GuiGraphicsExtractor innerFill (Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/client/gui/render/TextureSetup;IIIIILjava/lang/Integer;)V
+accessible method net/minecraft/client/gui/GuiGraphicsExtractor innerBlit (Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V
+accessible method net/minecraft/client/gui/GuiGraphicsExtractor innerBlit (Lnet/minecraft/client/gui/GuiPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIFFFFI)V
+accessible method net/minecraft/client/gui/GuiGraphicsExtractor innerFill (Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/client/gui/render/TextureSetup;IIIIILjava/lang/Integer;)V
 accessible method net/minecraft/client/gui/GuiGraphicsExtractor itemBar (Lnet/minecraft/world/item/ItemStack;II)V
 accessible method net/minecraft/client/gui/GuiGraphicsExtractor itemCooldown (Lnet/minecraft/world/item/ItemStack;II)V
 accessible method net/minecraft/client/gui/GuiGraphicsExtractor itemCount (Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V
@@ -103,7 +101,7 @@ accessible method net/minecraft/core/Holder$Reference bindKey (Lnet/minecraft/re
 extendable method net/minecraft/world/item/Item getDescriptionId ()Ljava/lang/String;
 mutable field net/minecraft/world/item/Item descriptionId Ljava/lang/String;
 # Item$Properties
-accessible method net/minecraft/world/item/Item$Properties finalizeInitializer (Lnet/minecraft/network/chat/Component;Lnet/minecraft/resources/Identifier;)Lnet/minecraft/core/component/DataComponentInitializers$Initializer;
+accessible method net/minecraft/world/item/Item$Properties finalizeInitializer ()Lnet/minecraft/core/component/DataComponentInitializers$Initializer;
 # ItemTransform$Deserializer
 accessible field net/minecraft/client/resources/model/cuboid/ItemTransform$Deserializer DEFAULT_ROTATION Lorg/joml/Vector3fc; # DEFAULT_ROTATION
 accessible field net/minecraft/client/resources/model/cuboid/ItemTransform$Deserializer DEFAULT_TRANSLATION Lorg/joml/Vector3fc; # DEFAULT_TRANSLATION

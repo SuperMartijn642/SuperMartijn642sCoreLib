@@ -10,6 +10,7 @@ import com.supermartijn642.core.util.TriFunction;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.client.color.block.BlockColors;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
@@ -24,9 +25,9 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.item.ItemModel;
-import net.minecraft.client.renderer.item.ItemModels;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
-import net.minecraft.client.renderer.special.SpecialModelRenderers;
+import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
@@ -325,7 +326,7 @@ public class ClientRegistrationHandler {
      * Registers the given special model renderer.
      */
     public void registerSpecialModelRenderer(String identifier, MapCodec<? extends SpecialModelRenderer.Unbaked<?>> codec){
-        SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath(this.modid, identifier), codec);
+        Registry.register(BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, Identifier.fromNamespaceAndPath(this.modid, identifier), codec);
     }
 
     /**
@@ -392,7 +393,7 @@ public class ClientRegistrationHandler {
     }
 
     public void registerItemModelType(String identifier, MapCodec<? extends ItemModel.Unbaked> codec){
-        ItemModels.ID_MAPPER.put(Identifier.fromNamespaceAndPath(this.modid, identifier), codec);
+        Registry.register(BuiltInClientRegistries.ITEM_MODEL_TYPE, Identifier.fromNamespaceAndPath(this.modid, identifier), codec);
     }
 
     public void registerPictureInPictureRenderer(Supplier<PictureInPictureRenderer<?>> renderer){
@@ -411,7 +412,7 @@ public class ClientRegistrationHandler {
 
             entityTypes.add(entityType);
             //noinspection unchecked,rawtypes
-            EntityRenderers.register((EntityType)entityType, entry.right()::apply);
+            EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, (EntityType)entityType, entry.right()::apply);
         }
 
         // Entity renderers
@@ -425,7 +426,7 @@ public class ClientRegistrationHandler {
 
             blockEntityTypes.add(blockEntityType);
             //noinspection unchecked,rawtypes
-            BlockEntityRenderers.register((BlockEntityType)blockEntityType, entry.right()::apply);
+            BlockEntityRenderers.register((WritableRegistry)BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, (BlockEntityType)blockEntityType, entry.right()::apply);
         }
 
         // Container Screens
@@ -439,7 +440,7 @@ public class ClientRegistrationHandler {
 
             menuTypes.add(menuType);
             //noinspection unchecked,rawtypes
-            MenuScreens.register((MenuType)menuType, (MenuScreens.ScreenConstructor)entry.right()::apply);
+            MenuScreens.register((WritableRegistry)BuiltInClientRegistries.MENU_SCREEN, (MenuType)menuType, (MenuScreens.ScreenConstructor)entry.right()::apply);
         }
     }
 

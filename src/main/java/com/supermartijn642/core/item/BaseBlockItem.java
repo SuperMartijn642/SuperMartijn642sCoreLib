@@ -65,10 +65,7 @@ public class BaseBlockItem extends BlockItem {
             this.descriptionId = this.getBlock().getDescriptionId();
             Identifier identifier = Registries.ITEMS.getIdentifier(this);
             ResourceKey<Item> resourceKey = ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, identifier);
-            DataComponentInitializers.Initializer<Item> componentInitializer = this.properties.toUnderlying().setId(resourceKey).finalizeInitializer(
-                Component.translatable(this.descriptionId),
-                identifier
-            );
+            DataComponentInitializers.Initializer<Item> componentInitializer = this.properties.toUnderlying().setId(resourceKey).overrideDescription(this.descriptionId).finalizeInitializer();
             BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.add(resourceKey, componentInitializer);
             this.resolvedRegistryDependencies = true;
         }

@@ -4,8 +4,8 @@ import com.google.gson.JsonObject;
 import com.supermartijn642.core.codec.CodecHelper;
 import com.supermartijn642.core.util.Holder;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.RegistryOps;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -45,7 +45,7 @@ public class ResourceConditions {
         }
 
         @Override
-        public boolean test(@Nullable RegistryOps.RegistryInfoLookup registryLookup){
+        public boolean test(HolderGetter.@Nullable Provider registryLookup){
             return this.condition.test(new ResourceConditionContext(registryLookup));
         }
     }

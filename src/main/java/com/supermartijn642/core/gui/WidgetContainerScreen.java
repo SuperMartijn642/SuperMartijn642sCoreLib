@@ -8,13 +8,20 @@ import com.supermartijn642.core.gui.widget.ContainerWidget;
 import com.supermartijn642.core.gui.widget.MutableWidgetRenderContext;
 import com.supermartijn642.core.gui.widget.Widget;
 import dev.architectury.event.events.client.ClientGuiEvent;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Created 14/07/2022 by SuperMartijn642
@@ -36,6 +43,7 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
     private final boolean drawSlots;
     private final boolean isPauseScreen;
     private boolean dragging = false;
+    private List<SlotWidget> slotWidgets = List.of();
 
     public WidgetContainerScreen(T widget, X container, boolean drawSlots, boolean isPauseScreen){
         super(container, container.player.getInventory(), TextComponents.empty().get());
@@ -77,6 +85,7 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
         super.init();
         this.leftPos = this.getWidgetX();
         this.topPos = this.getWidgetY();
+        this.updateSlotWidgetPositions();
     }
 
     @Override
@@ -91,8 +100,39 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks){
-        super.extractBackground(guiGraphics, mouseX, mouseY, partialTicks);
+    protected void updateSlotWidgets(){
+        List<SlotWidget> widgets = new ArrayList<>(this.container.slots.size());
+        for(Slot slot : this.container.slots){
+            if(slot instanceof CustomSlot)
+                widgets.add(new CustomSlotWidget(slot, this.minecraft, this.imageWidth, this.leftPos, this.topPos));
+            else
+                widgets.add(new SlotWidget(slot, this.minecraft, this.imageWidth, this.leftPos, this.topPos, SlotWidget.defaultTooltip(this.minecraft)));
+        }
+        this.slotWidgets = widgets;
+        this.setSlotWidgets(widgets);
+    }
+
+    /**
+     * Moves the slot widgets along with their slots, as slots may be moved after the screen is initialized
+     */
+    private void updateSlotWidgetPositions(){
+        boolean changed = false;
+        for(SlotWidget widget : this.slotWidgets){
+            Slot slot = widget.slot();
+            if(widget.getX() != slot.x + this.leftPos - 1 || widget.getY() != slot.y + this.topPos - 1){
+                widget.setY(slot.y + this.topPos - 1);
+                changed = true;
+            }
+        }
+        if(changed)
+            this.updateScreenPositions();
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor guiGraphics){
+        super.extractBackground(guiGraphics);
+        int mouseX = guiGraphics.mouseX(), mouseY = guiGraphics.mouseY();
+        float partialTicks = guiGraphics.partialTicks();
 
         this.widgetRenderContext.update(guiGraphics, partialTicks, this.font, this.minecraft, this.width, this.height);
         GuiGraphicsHelper helper = GuiGraphicsHelper.of(guiGraphics);
@@ -136,7 +176,9 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks){
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics){
+        int mouseX = guiGraphics.mouseX(), mouseY = guiGraphics.mouseY();
+        float partialTicks = guiGraphics.partialTicks();
         this.widgetRenderContext.update(guiGraphics, partialTicks, this.font, this.minecraft, this.width, this.height);
         GuiGraphicsHelper helper = GuiGraphicsHelper.of(guiGraphics);
 
@@ -150,60 +192,25 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
         // Render the widget
         this.widget.render(this.widgetRenderContext, helper, offsetMouseX, offsetMouseY);
 
-        this.hoveredSlot = null;
-        for(Slot slot : this.container.slots){
-            if(!slot.isActive())
-                continue;
+        guiGraphics.pose().popMatrix();
 
-            if(slot instanceof CustomSlot customSlot){
-                // Custom slot
-                int slotWidth = customSlot.getWidth();
-                int slotHeight = customSlot.getHeight();
-                if(this.isHovering(slot.x, slot.y, slotWidth - 2, slotHeight - 2, mouseX, mouseY)){
-                    this.hoveredSlot = slot;
-                    if(customSlot.showHighlight() && slot.isHighlightable())
-                        helper.submitSprite(AbstractContainerScreen.SLOT_HIGHLIGHT_BACK_SPRITE, slot.x - 4, slot.y - 4, slotWidth + 6, slotHeight + 6);
-                }
-                if(customSlot.showItem()){
-                    float scale = Math.min(slotWidth / 18f, slotHeight / 18f);
-                    guiGraphics.pose().pushMatrix();
-                    if(customSlot.scaleItemToSize() && scale != 1){
-                        guiGraphics.pose().translate(slot.x, slot.y);
-                        guiGraphics.pose().scale(scale);
-                        guiGraphics.pose().translate(-slot.x, -slot.y);
-                        this.extractSlot(guiGraphics, slot, mouseX, mouseY);
-                    }else{
-                        guiGraphics.pose().translate((customSlot.getWidth() - 18) / 2f, (customSlot.getHeight() - 18) / 2f);
-                        this.extractSlot(guiGraphics, slot, mouseX, mouseY);
-                    }
-                    guiGraphics.pose().popMatrix();
-                }
-                if(this.hoveredSlot == slot && slot.isHighlightable())
-                    helper.submitSprite(AbstractContainerScreen.SLOT_HIGHLIGHT_FRONT_SPRITE, slot.x - 4, slot.y - 4, slotWidth + 6, slotHeight + 6);
-            }else{
-                // Regular slot
-                if(this.isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY)){
-                    this.hoveredSlot = slot;
-                    helper.submitSprite(AbstractContainerScreen.SLOT_HIGHLIGHT_BACK_SPRITE, slot.x - 4, slot.y - 4, 24, 24);
-                }
-                this.extractSlot(guiGraphics, slot, mouseX, mouseY);
-                if(this.hoveredSlot == slot)
-                    helper.submitSprite(AbstractContainerScreen.SLOT_HIGHLIGHT_FRONT_SPRITE, slot.x - 4, slot.y - 4, 24, 24);
-            }
-        }
+        // Render the slots, slot widgets use absolute coordinates
+        this.updateSlotWidgetPositions();
+        this.extractSlots(guiGraphics);
+
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(offsetX, offsetY);
 
         // Render the widget's foreground
         this.widget.renderForeground(this.widgetRenderContext, helper, offsetMouseX, offsetMouseY);
 
         guiGraphics.pose().popMatrix();
 
-        this.extractTooltip(guiGraphics, mouseX, mouseY);
-
         // Call Architectury's client events
         if(CoreLib.isArchitecturyLoaded)
             ClientGuiEvent.RENDER_CONTAINER_FOREGROUND.invoker().render(this, guiGraphics, mouseX, mouseY, partialTicks);
 
-        this.extractCarriedItem(guiGraphics, mouseX, mouseY);
+        this.extractCarriedItem(guiGraphics);
 
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(offsetX, offsetY);
@@ -241,9 +248,9 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount){
-        mouseX -= this.getWidgetX();
-        mouseY -= this.getWidgetY();
-        return this.widget.mouseScrolled((int)mouseX, (int)mouseY, verticalAmount, false) || super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        int offsetMouseX = (int)mouseX - this.getWidgetX();
+        int offsetMouseY = (int)mouseY - this.getWidgetY();
+        return this.widget.mouseScrolled(offsetMouseX, offsetMouseY, verticalAmount, false) || super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override
@@ -278,5 +285,51 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
     public Component getNarrationMessage(){
         Component message = this.widget.getNarrationMessage();
         return message == null ? TextComponents.empty().get() : message;
+    }
+
+    private static class CustomSlotWidget extends SlotWidget {
+
+        private final CustomSlot customSlot;
+        private boolean extractingItem = false;
+
+        public CustomSlotWidget(Slot slot, Minecraft minecraft, int containerWidth, int leftPos, int topPos){
+            super(slot, minecraft, containerWidth, leftPos, topPos, SlotWidget.defaultTooltip(minecraft));
+            this.customSlot = (CustomSlot)slot;
+            this.setSize(this.customSlot.getWidth(), this.customSlot.getHeight());
+        }
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics){
+            if(!this.slot().isActive())
+                return;
+
+            if(this.customSlot.showHighlight())
+                this.extractSlotHighlight(graphics, SLOT_HIGHLIGHT_BACK_SPRITE);
+            if(this.customSlot.showItem()){
+                float scale = Math.min(this.width / 18f, this.height / 18f);
+                graphics.pose().pushMatrix();
+                if(this.customSlot.scaleItemToSize() && scale != 1){
+                    int itemX = this.getX() + 1, itemY = this.getY() + 1;
+                    graphics.pose().translate(itemX, itemY);
+                    graphics.pose().scale(scale);
+                    graphics.pose().translate(-itemX, -itemY);
+                }else
+                    graphics.pose().translate((this.width - 18) / 2f, (this.height - 18) / 2f);
+                this.extractingItem = true;
+                super.extractWidgetRenderState(graphics);
+                this.extractingItem = false;
+                graphics.pose().popMatrix();
+            }
+            this.extractSlotHighlight(graphics, SLOT_HIGHLIGHT_FRONT_SPRITE);
+        }
+
+        @Override
+        protected void extractSlotHighlight(GuiGraphicsExtractor graphics, Identifier highlightSprite){
+            if(this.extractingItem)
+                return;
+            boolean keyboardFocused = this.isFocused() && this.minecraft.getLastInputType().isKeyboard();
+            if(keyboardFocused || this.isHovered() && this.slot().isHighlightable())
+                graphics.blitSprite(GuiPipeline.TEXTURED, highlightSprite, this.getX() - 3, this.getY() - 3, this.width + 6, this.height + 6);
+        }
     }
 }

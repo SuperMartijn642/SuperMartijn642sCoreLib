@@ -23,6 +23,9 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -33,7 +36,7 @@ import java.util.concurrent.TimeUnit;
 public abstract class DataGeneratorCachedMixin extends DataGenerator implements CoreLibDataGenerator {
 
     @Unique
-    private GeneratorRegistrationHandler handler;
+    private List<GeneratorRegistrationHandler> handlers;
     @Unique
     private ResourceCache resourceCache;
     @Shadow
@@ -58,7 +61,7 @@ public abstract class DataGeneratorCachedMixin extends DataGenerator implements 
     )
     private void runHead(CallbackInfo ci, @Local HashCache hashCache){
         //noinspection ConstantValue
-        if(this.handler != null && (Object)this instanceof FabricDataGenerator dataGenerator){
+        if(this.handlers != null && (Object)this instanceof FabricDataGenerator dataGenerator){
             // Get the output folder and manual files folder
             String manualFolderProperty = System.getProperty("fabric-api.datagen.manual-dir");
             Path outputFolder = dataGenerator.rootOutputFolder, manualFolder = manualFolderProperty == null || manualFolderProperty.isBlank() ? null : Paths.get(manualFolderProperty);
@@ -67,7 +70,9 @@ public abstract class DataGeneratorCachedMixin extends DataGenerator implements 
             // Create a ResourceCache instance
             this.resourceCache = ResourceCache.wrap(hashCache, outputFolder, manualFolder);
             ((ResourceCache.HashCacheWrapper)this.resourceCache).allowWrites(false);
-            this.handler.registerProviders(dataGenerator, this.resourceCache);
+            // Fabric's data generator is shared by all mods since 26.4
+            for(GeneratorRegistrationHandler handler : this.handlers)
+                handler.registerProviders(dataGenerator, this.resourceCache);
             // Add the new providers to the hash cache
             for(String provider : this.allProviderIds){
                 Path cachePath = hashCache.getProviderCachePath(provider);
@@ -123,12 +128,14 @@ public abstract class DataGeneratorCachedMixin extends DataGenerator implements 
     }
 
     @Override
-    public void setGeneratorRegistrationHandler(GeneratorRegistrationHandler handler){
-        this.handler = handler;
+    public void addGeneratorRegistrationHandler(GeneratorRegistrationHandler handler){
+        if(this.handlers == null)
+            this.handlers = new ArrayList<>();
+        this.handlers.add(handler);
     }
 
     @Override
-    public GeneratorRegistrationHandler getGeneratorRegistrationHandler(){
-        return this.handler;
+    public List<GeneratorRegistrationHandler> getGeneratorRegistrationHandlers(){
+        return this.handlers == null ? Collections.emptyList() : Collections.unmodifiableList(this.handlers);
     }
 }

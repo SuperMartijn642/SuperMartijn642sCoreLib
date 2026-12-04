@@ -11,11 +11,11 @@ import com.supermartijn642.core.data.condition.ResourceConditionSerializer;
 import com.supermartijn642.core.registry.Registries;
 import com.supermartijn642.core.registry.RegistryUtil;
 import net.fabricmc.fabric.mixin.resource.conditions.RegistryOpsAccessor;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
@@ -108,7 +108,7 @@ public final class ConditionalRecipeSerializer {
             throw new RuntimeException("Conditional recipe '" + location + "' must have 'recipe' object!");
 
         // Retrieve registry access from Fabric API
-        RegistryOps.RegistryInfoLookup registryLookup = null;
+        HolderGetter.Provider registryLookup = null;
         if(ops instanceof RegistryOpsAccessor registryOps)
             registryLookup = registryOps.getRegistryInfoGetter();
         ResourceConditionContext context = new ResourceConditionContext(registryLookup);

@@ -50,7 +50,7 @@ public class FabricDataGenHelperMixin {
                         throw new RuntimeException(e);
                     }
                     //noinspection DataFlowIssue
-                    ((CoreLibDataGenerator)(Object)dataGenerator).setGeneratorRegistrationHandler(registrationHandler);
+                    ((CoreLibDataGenerator)(Object)dataGenerator).addGeneratorRegistrationHandler(registrationHandler);
                 };
 
                 // Find an existing entrypoint for the mod

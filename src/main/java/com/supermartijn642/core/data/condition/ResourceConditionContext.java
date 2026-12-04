@@ -1,7 +1,7 @@
 package com.supermartijn642.core.data.condition;
 
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderSet;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.tags.TagKey;
 
 /**
@@ -13,9 +13,9 @@ public class ResourceConditionContext {
 
     public static final ResourceConditionContext EMPTY = new ResourceConditionContext(null);
 
-    private final RegistryOps.RegistryInfoLookup registryLookup;
+    private final HolderGetter.Provider registryLookup;
 
-    public ResourceConditionContext(RegistryOps.RegistryInfoLookup registryLookup){
+    public ResourceConditionContext(HolderGetter.Provider registryLookup){
         this.registryLookup = registryLookup;
     }
 
