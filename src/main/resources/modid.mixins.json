@@ -8,6 +8,7 @@
     "dev.DataGeneratorCachedMixin",
     "dev.DataGeneratorConfigMixin",
     "dev.DatagenModLoaderAccessor",
+    "dev.HolderOwnerMixin",
     "ItemMixin",
     "GameDataMixin",
     "RecipeMapMixin",
