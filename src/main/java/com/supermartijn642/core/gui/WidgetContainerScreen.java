@@ -9,6 +9,7 @@ import com.supermartijn642.core.gui.widget.Widget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.inventory.SlotGroup;
 import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
@@ -21,7 +22,9 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Created 14/07/2022 by SuperMartijn642
@@ -102,14 +105,30 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
     @Override
     protected void updateSlotWidgets(){
         List<SlotWidget> widgets = new ArrayList<>(this.container.slots.size());
+        List<SlotWidget> ungroupedWidgets = new ArrayList<>(this.container.slots.size());
+        Map<CustomSlotGroup,List<SlotWidget>> groupedWidgets = new LinkedHashMap<>();
         for(Slot slot : this.container.slots){
+            SlotWidget widget;
             if(slot instanceof CustomSlot)
-                widgets.add(new CustomSlotWidget(slot, this.minecraft, this.imageWidth, this.leftPos, this.topPos));
+                widget = new CustomSlotWidget(slot, this.minecraft, this.imageWidth, this.leftPos, this.topPos);
             else
-                widgets.add(new SlotWidget(slot, this.minecraft, this.imageWidth, this.leftPos, this.topPos, SlotWidget.defaultTooltip(this.minecraft)));
+                widget = new SlotWidget(slot, this.minecraft, this.imageWidth, this.leftPos, this.topPos, SlotWidget.defaultTooltip(this.minecraft));
+            widgets.add(widget);
+            CustomSlotGroup group = slot instanceof CustomSlot customSlot ? customSlot.getGroup() : null;
+            if(group == null)
+                ungroupedWidgets.add(widget);
+            else
+                groupedWidgets.computeIfAbsent(group, g -> new ArrayList<>()).add(widget);
         }
         this.slotWidgets = widgets;
-        this.setSlotWidgets(widgets);
+        // Vanilla groups the slots without a custom group by their section, and removes the previous groups
+        this.setSlotWidgets(ungroupedWidgets);
+        // Add a slot group for each custom group
+        groupedWidgets.forEach((customGroup, groupWidgets) -> {
+            SlotGroup group = this.addWidget(new SlotGroup(customGroup.getName(), groupWidgets));
+            group.setTabOrderGroup(customGroup.getTabOrder());
+            this.slotGroups.add(group);
+        });
     }
 
     /**
