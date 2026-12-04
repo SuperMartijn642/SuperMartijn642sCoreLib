@@ -79,10 +79,11 @@ public class CustomSlotImpl extends Slot implements CustomSlot {
     private final boolean canInsert, canExtract;
     private final boolean scaleItemToSize;
     private final boolean showBackground, showItem, showHighlight;
+    private final CustomSlotGroup group;
 
     private boolean active = true;
 
-    private CustomSlotImpl(Container vanillaContainer, int vanillaSlot, int x, int y, int width, int height, Supplier<ItemStack> getter, Consumer<ItemStack> setter, ToIntFunction<ItemStack> inserter, Function<Integer,ItemStack> extractor, ToIntFunction<ItemStack> capacity, Predicate<ItemStack> filter, SlotChangeListener onInsert, SlotChangeListener onExtract, boolean canInsert, boolean canExtract, boolean scaleItemToSize, boolean showBackground, boolean showItem, boolean showHighlight){
+    private CustomSlotImpl(Container vanillaContainer, int vanillaSlot, int x, int y, int width, int height, Supplier<ItemStack> getter, Consumer<ItemStack> setter, ToIntFunction<ItemStack> inserter, Function<Integer,ItemStack> extractor, ToIntFunction<ItemStack> capacity, Predicate<ItemStack> filter, SlotChangeListener onInsert, SlotChangeListener onExtract, boolean canInsert, boolean canExtract, boolean scaleItemToSize, boolean showBackground, boolean showItem, boolean showHighlight, CustomSlotGroup group){
         super(vanillaContainer == null ? EMPTY_CONTAINER : vanillaContainer, vanillaSlot, x, y, getSection(vanillaContainer, vanillaSlot));
         this.width = width;
         this.height = height;
@@ -121,6 +122,7 @@ public class CustomSlotImpl extends Slot implements CustomSlot {
         this.showBackground = showBackground;
         this.showItem = showItem;
         this.showHighlight = showHighlight;
+        this.group = group;
     }
 
     private static Section getSection(Container vanillaContainer, int vanillaSlot){
@@ -185,6 +187,10 @@ public class CustomSlotImpl extends Slot implements CustomSlot {
         return this.showHighlight;
     }
 
+    @Override
+    public CustomSlotGroup getGroup(){
+        return this.group;
+    }
 
     @Override
     public boolean mayPlace(ItemStack stack){
@@ -278,6 +284,7 @@ public class CustomSlotImpl extends Slot implements CustomSlot {
         private boolean canInsert = true, canExtract = true;
         private boolean scaleItemToSize = false;
         private boolean showBackground = true, showItem = true, showHighlight = true;
+        private CustomSlotGroup group;
 
         /**
          * Set the original container field for the slot in case mods try to access it directly.
@@ -563,6 +570,12 @@ public class CustomSlotImpl extends Slot implements CustomSlot {
         }
 
         @Override
+        public Builder group(CustomSlotGroup group){
+            this.group = group;
+            return this;
+        }
+
+        @Override
         public CustomSlot build(){
             return new CustomSlotImpl(
                 this.vanillaContainer, this.vanillaSlot,
@@ -575,7 +588,8 @@ public class CustomSlotImpl extends Slot implements CustomSlot {
                 this.onInsert, this.onExtract,
                 this.canInsert, this.canExtract,
                 this.scaleItemToSize,
-                this.showBackground, this.showItem, this.showHighlight
+                this.showBackground, this.showItem, this.showHighlight,
+                this.group
             );
         }
     }
