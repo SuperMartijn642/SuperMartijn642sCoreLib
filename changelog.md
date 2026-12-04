@@ -1,3 +1,5 @@
+## Update to Minecraft 26.3
+
 ### SuperMartijn642's Core Library 1.1.26b
 - Added block loaded check when handling `BlockEntityBasePacket`s
 

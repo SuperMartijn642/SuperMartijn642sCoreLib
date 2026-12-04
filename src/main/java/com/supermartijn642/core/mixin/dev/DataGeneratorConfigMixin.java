@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class DataGeneratorConfigMixin {
 
     @Inject(
-        method = "makeGenerator",
+        method = "makeGenerator(Ljava/nio/file/Path;Z)Lnet/minecraft/data/DataGenerator;",
         at = @At("RETURN")
     )
     public void makeGenerator(CallbackInfoReturnable<DataGenerator> ci){

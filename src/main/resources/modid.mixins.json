@@ -10,7 +10,7 @@
     "dev.DatagenModLoaderAccessor",
     "ItemMixin",
     "GameDataMixin",
-    "RecipeManagerMixin",
+    "RecipeMapMixin",
     "TagLoaderMixin"
   ],
   "client": [

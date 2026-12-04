@@ -1,5 +1,6 @@
 package com.supermartijn642.core.gui.widget.premade;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.cursor.CursorType;
 import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.core.TextComponents;
@@ -300,6 +301,10 @@ public class TextFieldWidget extends BaseWidget {
 
     public void setSelected(boolean selected){
         this.selected = selected;
+        if(selected)
+            ClientUtils.getMinecraft().textInputManager().startTextInput(this);
+        else
+            ClientUtils.getMinecraft().textInputManager().stopTextInput(this);
     }
 
     public void setActive(boolean active){
@@ -333,21 +338,14 @@ public class TextFieldWidget extends BaseWidget {
             ClientUtils.getMinecraft().keyboardHandler.setClipboard(this.getSelectedText());
             this.addTextAtCursor("");
         }else{
-            switch(event.key()){
-                case 259: // backspace
+            switch(event.keycode()){
+                case InputConstants.KEYCODE_BACKSPACE: // backspace
                     this.removeAtCursor(true, event.hasControlDown());
                     break;
-                case 260: // insert
-                case 264: // down
-                case 265: // up
-                case 266: // page up
-                case 267: // page down
-                default:
-                    return true;
-                case 261: // delete
+                case InputConstants.KEYCODE_DELETE: // delete
                     this.removeAtCursor(false, event.hasControlDown());
                     break;
-                case 262: // right
+                case InputConstants.KEYCODE_RIGHT: // right
                     if(!shift && this.cursorPosition != this.selectionPos)
                         this.cursorPosition = this.selectionPos = Math.max(this.cursorPosition, this.selectionPos);
                     else if(this.cursorPosition < this.text.length()){
@@ -360,7 +358,7 @@ public class TextFieldWidget extends BaseWidget {
                     }
                     this.moveLineOffsetToCursor();
                     break;
-                case 263: // left
+                case InputConstants.KEYCODE_LEFT: // left
                     if(!shift && this.cursorPosition != this.selectionPos)
                         this.cursorPosition = this.selectionPos = Math.min(this.cursorPosition, this.selectionPos);
                     else if(this.cursorPosition > 0){
@@ -373,18 +371,20 @@ public class TextFieldWidget extends BaseWidget {
                     }
                     this.moveLineOffsetToCursor();
                     break;
-                case 268: // home
+                case InputConstants.KEYCODE_HOME: // home
                     this.cursorPosition = 0;
                     if(!shift)
                         this.selectionPos = this.cursorPosition;
                     this.moveLineOffsetToCursor();
                     break;
-                case 269: // end
+                case InputConstants.KEYCODE_END: // end
                     this.cursorPosition = this.text.length();
                     if(!shift)
                         this.selectionPos = this.cursorPosition;
                     this.moveLineOffsetToCursor();
                     break;
+                default:
+                    return true;
             }
 
             return true;
@@ -412,9 +412,9 @@ public class TextFieldWidget extends BaseWidget {
     public boolean mousePressed(int mouseX, int mouseY, MouseButtonInfo info, boolean isDoubleClick, boolean hasBeenHandled){
         if(!hasBeenHandled && this.active && this.isHovered(mouseX, mouseY)){
             this.setSelected(true);
-            if(info.button() == 1) // Right-click
+            if(info.button() == 3) // Right-click
                 this.clear();
-            else if(info.button() == 0){ // Left-click
+            else if(info.button() == 1){ // Left-click
                 if(isDoubleClick){
                     int from = this.cursorPosition > 0 && this.text.charAt(this.cursorPosition - 1) != ' ' ?
                         this.getEndOfWord(this.cursorPosition, true) : this.cursorPosition;
@@ -437,7 +437,7 @@ public class TextFieldWidget extends BaseWidget {
 
     @Override
     public boolean mouseDragged(int mouseX, int mouseY, MouseButtonInfo info, double deltaX, double deltaY, boolean hasBeenHandled){
-        if(!hasBeenHandled && this.active && this.isFocused() && info.button() == 0){
+        if(!hasBeenHandled && this.active && this.isFocused() && info.button() == 1){
             this.setSelected(true);
             this.cursorPosition = this.getMousePositionIndex(mouseX, mouseY);
         }
