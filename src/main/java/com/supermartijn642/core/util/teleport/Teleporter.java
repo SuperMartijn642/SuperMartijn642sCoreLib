@@ -3,6 +3,7 @@ package com.supermartijn642.core.util.teleport;
 import com.google.common.base.Suppliers;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.math.Vec3d;
@@ -225,8 +226,14 @@ public final class Teleporter {
                 EntityPlayerMP player = (EntityPlayerMP)entity;
                 player.closeContainer();
                 player.connection.setPlayerLocation(targetPos.x, targetPos.y, targetPos.z, targetYaw, targetPitch);
-            }else
+            }else{
                 entity.setPositionAndUpdate(targetPos.x, targetPos.y, targetPos.z);
+                entity.rotationYaw = entity.prevRotationYaw = targetYaw;
+                if(entity instanceof EntityLivingBase){
+                    EntityLivingBase living = (EntityLivingBase)entity;
+                    living.renderYawOffset = living.prevRenderYawOffset = targetYaw;
+                }
+            }
             entity.setRotationYawHead(targetYaw);
             entity.rotationPitch = entity.prevRotationPitch = targetPitch;
             if(!this.maintainVelocity){
