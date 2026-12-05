@@ -4,6 +4,7 @@ import com.google.common.base.Suppliers;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.block.PortalInfo;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.util.math.vector.Vector3d;
@@ -228,8 +229,14 @@ public final class Teleporter {
                 ServerPlayerEntity player = (ServerPlayerEntity)entity;
                 player.closeContainer();
                 player.teleportTo(targetLevel, targetPos.x(), targetPos.y(), targetPos.z(), targetYaw, targetPitch);
-            }else
+            }else{
                 entity.teleportTo(targetPos.x(), targetPos.y(), targetPos.z());
+                entity.yRot = entity.yRotO = targetYaw;
+                if(entity instanceof LivingEntity){
+                    LivingEntity living = (LivingEntity)entity;
+                    living.yBodyRot = living.yBodyRotO = targetYaw;
+                }
+            }
             entity.setYHeadRot(targetYaw);
             entity.xRot = entity.xRotO = targetPitch;
             if(!this.maintainVelocity)
