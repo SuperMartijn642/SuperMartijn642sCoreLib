@@ -247,7 +247,7 @@ public final class Teleporter {
                 targetLevel.provider.getDimension(),
                 (world, e, yaw) -> e.setLocationAndAngles(targetPos.x, targetPos.y, targetPos.z, finalTargetYaw, finalTargetPitch)
             );
-            if(newEntity == null)
+            if(newEntity == null || newEntity.world != targetLevel)
                 return null;
             newEntity.motionX = this.maintainVelocity ? motionX : 0;
             newEntity.motionY = this.maintainVelocity ? motionY : 0;
