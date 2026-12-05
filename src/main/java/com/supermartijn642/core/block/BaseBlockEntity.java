@@ -6,6 +6,8 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
 
 /**
@@ -115,6 +117,11 @@ public abstract class BaseBlockEntity extends TileEntity {
         NBTTagCompound tag = pkt.getNbtCompound();
         if(tag != null && tag.hasKey("data", Constants.NBT.TAG_COMPOUND))
             this.readData(tag.getCompoundTag("data"));
+    }
+
+    @Override
+    public boolean shouldRefresh(World world, BlockPos pos, IBlockState oldState, IBlockState newState){
+        return oldState.getBlock() != newState.getBlock() || !newState.getBlock().hasTileEntity(newState);
     }
 
     public IBlockState getBlockState(){
