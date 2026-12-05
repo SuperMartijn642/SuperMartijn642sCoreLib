@@ -129,7 +129,7 @@ public final class Teleporter {
         Supplier<TeleportedEntity> entityTeleporter = Suppliers.memoize(() -> {
             if(this.includeMountPassengers)
                 return this.teleportEntityWithPassengers(entity, specialPassenger, specialPassengerTeleporter, this.includeMountPlayers);
-            for(Entity passenger : List.copyOf(mount.getPassengers()))
+            for(Entity passenger : List.copyOf(entity.getPassengers()))
                 passenger.stopRiding();
             TeleportedEntity passenger = specialPassengerTeleporter.get();
             if(passenger == null)
