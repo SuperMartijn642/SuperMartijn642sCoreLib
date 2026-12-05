@@ -237,10 +237,14 @@ public final class Teleporter {
                 entity.onGround = true;
             }
         }else{
-            if(!ForgeHooks.onTravelToDimension(entity, targetLevel.getDimension().getType()) || !entity.isAlive())
+            if(!(entity instanceof ServerPlayerEntity) && !ForgeHooks.onTravelToDimension(entity, targetLevel.getDimension().getType()))
+                return null;
+            if(!entity.isAlive())
                 return null;
             if(entity instanceof ServerPlayerEntity){
                 ((ServerPlayerEntity)entity).teleportTo(targetLevel, targetPos.x(), targetPos.y(), targetPos.z(), targetYaw, targetPitch);
+                if(entity.level != targetLevel)
+                    return null;
                 if(!this.maintainVelocity)
                     entity.setDeltaMovement(Vec3d.ZERO);
                 if(this.resetFallDistance){
