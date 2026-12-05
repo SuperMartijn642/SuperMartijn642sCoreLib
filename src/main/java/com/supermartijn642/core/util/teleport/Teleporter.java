@@ -229,8 +229,12 @@ public final class Teleporter {
                 entity.setPositionAndUpdate(targetPos.x, targetPos.y, targetPos.z);
             entity.setRotationYawHead(targetYaw);
             entity.rotationPitch = entity.prevRotationPitch = targetPitch;
-            if(!this.maintainVelocity)
-                entity.setVelocity(0, 0, 0);
+            if(!this.maintainVelocity){
+                entity.motionX = 0;
+                entity.motionY = 0;
+                entity.motionZ = 0;
+                entity.velocityChanged = true;
+            }
             if(this.resetFallDistance){
                 entity.fallDistance = 0;
                 entity.onGround = true;
@@ -238,16 +242,17 @@ public final class Teleporter {
         }else{
             float finalTargetYaw = targetYaw;
             float finalTargetPitch = targetPitch;
+            double motionX = entity.motionX, motionY = entity.motionY, motionZ = entity.motionZ;
             Entity newEntity = entity.changeDimension(
                 targetLevel.provider.getDimension(),
                 (world, e, yaw) -> e.setLocationAndAngles(targetPos.x, targetPos.y, targetPos.z, finalTargetYaw, finalTargetPitch)
             );
             if(newEntity == null)
                 return null;
-            if(this.maintainVelocity)
-                newEntity.setVelocity(entity.motionX, entity.motionY, entity.motionZ);
-            else
-                newEntity.setVelocity(0, 0, 0);
+            newEntity.motionX = this.maintainVelocity ? motionX : 0;
+            newEntity.motionY = this.maintainVelocity ? motionY : 0;
+            newEntity.motionZ = this.maintainVelocity ? motionZ : 0;
+            newEntity.velocityChanged = true;
             if(Teleporter.this.resetFallDistance){
                 newEntity.fallDistance = 0;
                 newEntity.onGround = true;
