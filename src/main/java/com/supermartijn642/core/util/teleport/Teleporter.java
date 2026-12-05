@@ -285,8 +285,7 @@ public final class Teleporter {
                 newEntity.moveTo(targetPos.x(), targetPos.y(), targetPos.z(), targetYaw, targetPitch);
                 newEntity.setYHeadRot(targetYaw);
                 newEntity.setXRot(targetPitch);
-                newEntity.fallDistance = 0;
-                newEntity.setOnGround(true);
+                newEntity.setDeltaMovement(this.maintainVelocity ? entity.getDeltaMovement() : Vec3.ZERO);
                 entity.setRemoved(Entity.RemovalReason.CHANGED_DIMENSION);
                 targetLevel.addDuringTeleport(newEntity);
                 if(this.resetFallDistance){
