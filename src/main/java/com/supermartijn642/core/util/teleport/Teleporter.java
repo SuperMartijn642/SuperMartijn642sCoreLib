@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
@@ -225,8 +226,16 @@ public final class Teleporter {
                 player.closeContainer();
                 if(!entity.teleportTo(targetLevel, targetPos.x(), targetPos.y(), targetPos.z(), Set.of(), targetYaw, targetPitch))
                     return null;
-            }else
+            }else{
                 entity.teleportTo(targetPos.x(), targetPos.y(), targetPos.z());
+                entity.setYRot(targetYaw);
+                entity.yRotO = targetYaw;
+                entity.xRotO = targetPitch;
+                if(entity instanceof LivingEntity living){
+                    living.setYBodyRot(targetYaw);
+                    living.yBodyRotO = targetYaw;
+                }
+            }
             entity.setYHeadRot(targetYaw);
             entity.setXRot(targetPitch);
             if(!this.maintainVelocity)
