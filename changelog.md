@@ -1,3 +1,9 @@
+### SuperMartijn642's Core Lib 1.1.27
+- Fixed `Teleporter` keeping the velocity of non-player entities teleported to another dimension
+- Fixed `Teleporter#includeMount` not leaving other passengers of the mount behind
+- Fixed `Teleporter` not applying target yaw to non-player entities in the same dimension
+- Fixed passengers getting dismounted by `Teleporter` when teleporting their vehicle fails
+
 ### SuperMartijn642's Core Library 1.1.26a
 - Added z-axis rotation option for variants in `BlockStateGenerator`
 - Added block loaded check when handling `BlockEntityBasePacket`s
