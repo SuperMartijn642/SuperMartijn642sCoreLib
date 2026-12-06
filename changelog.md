@@ -1,3 +1,9 @@
+### SuperMartijn642's Core Lib 1.1.27
+- Fixed vanilla wrapped registries never being serializable
+- Fixed `Teleporter#includeMount` not leaving other passengers of the mount behind
+- Fixed `Teleporter` not applying target yaw to non-player entities in the same dimension
+- Fixed passengers getting dismounted by `Teleporter` when teleporting their vehicle fails
+
 ## Update to Minecraft 26.3
 
 ### SuperMartijn642's Core Library 1.1.26b
