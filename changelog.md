@@ -1,3 +1,8 @@
+### SuperMartijn642's Core Lib 1.1.27
+- Fixed `Teleporter#includeMount` not leaving other passengers of the mount behind
+- Fixed `Teleporter` not applying target yaw to non-player entities in the same dimension
+- Fixed passengers getting dismounted by `Teleporter` when teleporting their vehicle fails
+
 ### SuperMartijn642's Core Lib 1.1.26b
 - Fixed models from `ClientRegistrationHandler#registerModel` not being loaded
 - Fixed `CommonUtils#getServer` returning null when using Quick Play
