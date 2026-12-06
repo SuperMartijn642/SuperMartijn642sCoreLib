@@ -1,3 +1,11 @@
+### SuperMartijn642's Core Lib 1.1.27
+- Fixed block entities getting reset when their block's state changes
+- Fixed crash on dedicated server when teleporting entities with `Teleporter`
+- Fixed `Teleporter#includeMount` not leaving other passengers of the mount behind
+- Fixed `Teleporter#teleport` reporting success when a player's dimension change is cancelled
+- Fixed `Teleporter` not applying target yaw to non-player entities in the same dimension
+- Fixed passengers getting dismounted by `Teleporter` when teleporting their vehicle fails
+
 ### SuperMartijn642's Core Library 1.1.26b
 - Added z-axis rotation option for variants in `BlockStateGenerator`
 - Added block loaded check when handling `BlockEntityBasePacket`s
