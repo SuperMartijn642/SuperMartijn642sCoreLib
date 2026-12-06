@@ -14,6 +14,9 @@ Yes, feel free to use my mod in your modpack
 
 ---
 
+### AI use
+Some bug fixes and features in this mod are made with the help of AI. Every change is reviewed by me before it is released.
+
 ### Discord
 For future content, upcoming mods, and discussion, feel free to join the SuperMartijn642 discord server!  
 [<img width='200' src='https://snrclan.com/wp-content/uploads/2020/02/join-discord-png-13.png'>](https://discord.gg/QEbGyUYB2e)
