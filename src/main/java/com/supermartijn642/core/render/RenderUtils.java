@@ -170,7 +170,7 @@ public class RenderUtils {
      * Sets up the given render state to render the given block model with its tints as it would appear in the given level.
      * @param renderState render state to set up
      * @param model       model to render
-     * @param level       level to get the model's quads and tints from, or {@link BlockAndTintGetter#EMPTY}
+     * @param level       level to get the model's quads and tints from, or {@link BlockAndTintGetter#EMPTY} for the block's default tints
      * @param pos         position of the block in the level, or {@link BlockPos#ZERO}
      * @param state       block state to render
      * @param seed        seed for the model's random source, usually {@code state.getSeed(pos)}
@@ -183,7 +183,7 @@ public class RenderUtils {
      * Sets up the given render state to render the given block model with its tints as it would appear in the given level.
      * @param renderState    render state to set up
      * @param model          model to render
-     * @param level          level to get the model's quads and tints from, or {@link BlockAndTintGetter#EMPTY}
+     * @param level          level to get the model's quads and tints from, or {@link BlockAndTintGetter#EMPTY} for the block's default tints
      * @param pos            position of the block in the level, or {@link BlockPos#ZERO}
      * @param state          block state to render
      * @param seed           seed for the model's random source, usually {@code state.getSeed(pos)}
@@ -199,8 +199,10 @@ public class RenderUtils {
             modelParts.add(cullTest == null ? part : new CulledModelPart(part, cullTest));
         IntList tintLayers = renderState.tintLayers();
         tintLayers.clear();
+        // Without a level, use the block's default tints like vanilla's item and display rendering, rather than biome lookups in an empty level
+        boolean inWorld = level != BlockAndTintGetter.EMPTY;
         for(BlockTintSource tintSource : ClientUtils.getMinecraft().getBlockColors().getTintSources(state))
-            tintLayers.add(tintSource.colorInWorld(state, level, pos));
+            tintLayers.add(inWorld ? tintSource.colorInWorld(state, level, pos) : tintSource.color(state));
     }
 
     /**
