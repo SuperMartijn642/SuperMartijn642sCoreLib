@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
@@ -88,7 +89,9 @@ public final class Teleporter {
     }
 
     /**
-     * Teleports the given entity.
+     * Teleports the given entity. When the entity can't be teleported, its passengers are mounted on it again and remain at
+     * the source, as do the passengers of a mount which can't be teleported. Passengers which can't be teleported whilst their
+     * mount is teleported are left dismounted at the source.
      * @return a result with {@link Result#succeeded()} true if and only if the given entity was teleported
      */
     public Result teleport(Entity entity){
@@ -99,10 +102,15 @@ public final class Teleporter {
             () -> {
                 if(this.includePassengers)
                     return this.teleportEntityWithPassengers(entity, null, null, this.includePassengerPlayers);
-                for(Entity passenger : List.copyOf(entity.getPassengers()))
+                List<Entity> passengers = List.copyOf(entity.getPassengers());
+                for(Entity passenger : passengers)
                     passenger.stopRiding();
                 Entity newEntity = this.teleportEntity(entity);
-                return newEntity == null ? null : new TeleportedEntity(entity, newEntity, List.of());
+                if(newEntity == null){
+                    remountPassengers(entity, passengers, null);
+                    return null;
+                }
+                return new TeleportedEntity(entity, newEntity, List.of());
             }
         );
         if(this.includeMounts){
@@ -123,14 +131,19 @@ public final class Teleporter {
         Supplier<TeleportedEntity> entityTeleporter = Suppliers.memoize(() -> {
             if(this.includeMountPassengers)
                 return this.teleportEntityWithPassengers(entity, specialPassenger, specialPassengerTeleporter, this.includeMountPlayers);
-            for(Entity passenger : List.copyOf(mount.getPassengers()))
+            List<Entity> passengers = List.copyOf(entity.getPassengers());
+            for(Entity passenger : passengers)
                 passenger.stopRiding();
             TeleportedEntity passenger = specialPassengerTeleporter.get();
-            if(passenger == null)
+            if(passenger == null){
+                remountPassengers(entity, passengers, null);
                 return null;
+            }
             Entity newEntity = this.teleportEntity(entity);
-            if(newEntity == null)
+            if(newEntity == null){
+                remountPassengers(entity, passengers, specialPassenger);
                 return null;
+            }
             TeleportedEntity teleportedEntity = TeleportedEntity.of(entity, newEntity, List.of(passenger));
             passenger.after().startRiding(newEntity, true, false);
             passenger.setMount(teleportedEntity);
@@ -153,16 +166,22 @@ public final class Teleporter {
         // Teleport special passenger first
         TeleportedEntity teleportedSpecialPassenger = null;
         if(specialPassenger != null){
-            if(!passengers.contains(specialPassenger))
+            if(!passengers.contains(specialPassenger)){
+                remountPassengers(entity, passengers, null);
                 return null;
+            }
             teleportedSpecialPassenger = specialPassengerTeleporter.get();
-            if(teleportedSpecialPassenger == null)
+            if(teleportedSpecialPassenger == null){
+                remountPassengers(entity, passengers, null);
                 return null;
+            }
         }
         // Teleport entity
         Entity newEntity = this.teleportEntity(entity);
-        if(newEntity == null)
+        if(newEntity == null){
+            remountPassengers(entity, passengers, specialPassenger);
             return null;
+        }
         // Teleport passengers
         List<TeleportedEntity> teleportedPassengers = new ArrayList<>(passengers.size());
         for(Entity passenger : passengers){
@@ -184,6 +203,13 @@ public final class Teleporter {
             teleportedPassenger.setMount(teleportedEntity);
         }
         return teleportedEntity;
+    }
+
+    private static void remountPassengers(Entity entity, List<Entity> passengers, @Nullable Entity skip){
+        for(Entity passenger : passengers){
+            if(passenger != skip && !passenger.isRemoved() && passenger.getVehicle() == null)
+                passenger.startRiding(entity, true, false);
+        }
     }
 
     @Nullable
@@ -225,8 +251,16 @@ public final class Teleporter {
                 player.closeContainer();
                 if(!entity.teleportTo(targetLevel, targetPos.x(), targetPos.y(), targetPos.z(), Set.of(), targetYaw, targetPitch, true))
                     return null;
-            }else
+            }else{
                 entity.teleportTo(targetPos.x(), targetPos.y(), targetPos.z());
+                entity.setYRot(targetYaw);
+                entity.yRotO = targetYaw;
+                entity.xRotO = targetPitch;
+                if(entity instanceof LivingEntity living){
+                    living.setYBodyRot(targetYaw);
+                    living.yBodyRotO = targetYaw;
+                }
+            }
             entity.setYHeadRot(targetYaw);
             entity.setXRot(targetPitch);
             if(!this.maintainVelocity)

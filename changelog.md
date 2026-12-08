@@ -1,5 +1,10 @@
 ## Update to Minecraft 26.4
 
+### SuperMartijn642's Core Lib 1.1.27
+- Fixed `Teleporter#includeMount` not leaving other passengers of the mount behind
+- Fixed `Teleporter` not applying target yaw to non-player entities in the same dimension
+- Fixed passengers getting dismounted by `Teleporter` when teleporting their vehicle fails
+
 ### SuperMartijn642's Core Library 1.1.26d
 - Added block loaded check when handling `BlockEntityBasePacket`s
 
