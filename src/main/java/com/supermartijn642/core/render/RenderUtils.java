@@ -6,15 +6,33 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.*;
 import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.core.block.BlockShape;
+import it.unimi.dsi.fastutil.ints.IntList;
+import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockModelRenderState;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.TriState;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Created 6/12/2021 by SuperMartijn642
@@ -76,6 +94,7 @@ public class RenderUtils {
             .build()
         ).createRenderSetup()
     );
+    private static final Matrix4fc IDENTITY_MATRIX = new Matrix4f();
 
     /**
      * @return the current interpolated camera position
@@ -145,5 +164,73 @@ public class RenderUtils {
                 vertexConsumer.addVertex(matrix, maxX, minY, maxZ).setColor(red, green, blue, alpha);
             });
         });
+    }
+
+    /**
+     * Sets up the given render state to render the given block model with its tints as it would appear in the given level.
+     * @param renderState render state to set up
+     * @param model       model to render
+     * @param level       level to get the model's quads and tints from, or {@link BlockAndTintGetter#EMPTY}
+     * @param pos         position of the block in the level, or {@link BlockPos#ZERO}
+     * @param state       block state to render
+     * @param seed        seed for the model's random source, usually {@code state.getSeed(pos)}
+     */
+    public static void setupBlockModel(BlockModelRenderState renderState, BlockStateModel model, BlockAndTintGetter level, BlockPos pos, BlockState state, long seed){
+        setupBlockModel(renderState, model, level, pos, state, seed, IDENTITY_MATRIX, null);
+    }
+
+    /**
+     * Sets up the given render state to render the given block model with its tints as it would appear in the given level.
+     * @param renderState    render state to set up
+     * @param model          model to render
+     * @param level          level to get the model's quads and tints from, or {@link BlockAndTintGetter#EMPTY}
+     * @param pos            position of the block in the level, or {@link BlockPos#ZERO}
+     * @param state          block state to render
+     * @param seed           seed for the model's random source, usually {@code state.getSeed(pos)}
+     * @param transformation transformation to apply to the model
+     * @param cullTest       returns {@code true} for faces which should be culled, or {@code null} to cull no faces
+     */
+    public static void setupBlockModel(BlockModelRenderState renderState, BlockStateModel model, BlockAndTintGetter level, BlockPos pos, BlockState state, long seed, Matrix4fc transformation, @Nullable Predicate<Direction> cullTest){
+        boolean translucent = model.hasMaterialFlag(level, pos, state, BakedQuad.FLAG_TRANSLUCENT);
+        List<BlockStateModelPart> modelParts = renderState.setupModel(transformation, translucent);
+        List<BlockStateModelPart> collectedParts = new ArrayList<>();
+        model.collectParts(level, pos, state, renderState.scratchRandomSource(seed), collectedParts);
+        for(BlockStateModelPart part : collectedParts)
+            modelParts.add(cullTest == null ? part : new CulledModelPart(part, cullTest));
+        IntList tintLayers = renderState.tintLayers();
+        tintLayers.clear();
+        for(BlockTintSource tintSource : ClientUtils.getMinecraft().getBlockColors().getTintSources(state))
+            tintLayers.add(tintSource.colorInWorld(state, level, pos));
+    }
+
+    /**
+     * Wraps a model part to leave out the quads of faces which should be culled.
+     */
+    private record CulledModelPart(BlockStateModelPart part, Predicate<Direction> cullTest) implements BlockStateModelPart {
+
+        @Override
+        public List<BakedQuad> getQuads(@Nullable Direction direction){
+            return direction != null && this.cullTest.test(direction) ? List.of() : this.part.getQuads(direction);
+        }
+
+        @Override
+        public boolean useAmbientOcclusion(){
+            return this.part.useAmbientOcclusion();
+        }
+
+        @Override
+        public TriState ambientOcclusion(){
+            return this.part.ambientOcclusion();
+        }
+
+        @Override
+        public Material.Baked particleMaterial(){
+            return this.part.particleMaterial();
+        }
+
+        @Override
+        public int materialFlags(){
+            return this.part.materialFlags();
+        }
     }
 }
