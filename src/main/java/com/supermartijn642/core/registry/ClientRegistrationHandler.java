@@ -42,6 +42,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.neoforge.client.event.*;
+import net.neoforged.neoforge.registries.RegisterEvent;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.*;
@@ -130,7 +131,7 @@ public class ClientRegistrationHandler {
     private ClientRegistrationHandler(String modid){
         this.modid = modid;
         IEventBus eventBus = ModLoadingContext.get().getActiveContainer().getEventBus();
-        eventBus.addListener(this::handleInitializeClientRegistriesEvent);
+        eventBus.addListener(this::handleRegisterEvent);
         eventBus.addListener(this::handleRegisterPictureInPictureRenderersEvent);
         eventBus.addListener(this::handleRegisterBlockModelsEvent);
     }
@@ -394,10 +395,25 @@ public class ClientRegistrationHandler {
             throw new IllegalStateException("Duplicate picture in picture renderer registration for state class '" + state + "'!");
     }
 
-    private void handleInitializeClientRegistriesEvent(InitializeClientRegistriesEvent e){
+    /**
+     * Client registries are only writable during their {@link RegisterEvent}, {@link InitializeClientRegistriesEvent} fires after they are frozen
+     */
+    private void handleRegisterEvent(RegisterEvent e){
+        if(e.getRegistryKey().equals(BuiltInClientRegistries.ENTITY_RENDERER.key()))
+            this.registerEntityRenderers();
+        else if(e.getRegistryKey().equals(BuiltInClientRegistries.BLOCK_ENTITY_RENDERER.key()))
+            this.registerBlockEntityRenderers();
+        else if(e.getRegistryKey().equals(BuiltInClientRegistries.MENU_SCREEN.key()))
+            this.registerContainerScreens();
+        else if(e.getRegistryKey().equals(BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE.key()))
+            this.specialModelRenderers.forEach(p -> Registry.register(BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, p.left(), p.right()));
+        else if(e.getRegistryKey().equals(BuiltInClientRegistries.ITEM_MODEL_TYPE.key()))
+            this.itemModelTypes.forEach(p -> Registry.register(BuiltInClientRegistries.ITEM_MODEL_TYPE, p.left(), p.right()));
+    }
+
+    private void registerEntityRenderers(){
         this.passedRegisterRenderers = true;
 
-        // Entity renderers
         Set<EntityType<?>> entityTypes = new HashSet<>();
         for(Pair<Supplier<EntityType<?>>,Function<EntityRendererProvider.Context,EntityRenderer<?,?>>> entry : this.entityRenderers){
             EntityType<?> entityType = entry.left().get();
@@ -410,8 +426,11 @@ public class ClientRegistrationHandler {
             // noinspection unchecked,rawtypes
             EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, (EntityType)entityType, (EntityRendererProvider)entry.right()::apply);
         }
+    }
 
-        // Entity renderers
+    private void registerBlockEntityRenderers(){
+        this.passedRegisterRenderers = true;
+
         Set<BlockEntityType<?>> blockEntityTypes = new HashSet<>();
         for(Pair<Supplier<BlockEntityType<?>>,Function<BlockEntityRendererProvider.Context,BlockEntityRenderer<?,?>>> entry : this.blockEntityRenderers){
             BlockEntityType<?> blockEntityType = entry.left().get();
@@ -424,8 +443,11 @@ public class ClientRegistrationHandler {
             //noinspection unchecked,rawtypes,NullableProblems
             BlockEntityRenderers.register((WritableRegistry)BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, (BlockEntityType)blockEntityType, (BlockEntityRendererProvider)entry.right()::apply);
         }
+    }
 
-        // Container Screens
+    private void registerContainerScreens(){
+        this.passedRegisterRenderers = true;
+
         Set<MenuType<?>> menuTypes = new HashSet<>();
         for(Pair<Supplier<MenuType<?>>,TriFunction<AbstractContainerMenu,Inventory,Component,Screen>> entry : this.containerScreens){
             MenuType<?> menuType = entry.left().get();
@@ -438,12 +460,6 @@ public class ClientRegistrationHandler {
             //noinspection rawtypes,unchecked
             MenuScreens.register((WritableRegistry)BuiltInClientRegistries.MENU_SCREEN, (MenuType)menuType, (MenuScreens.ScreenConstructor)entry.right()::apply);
         }
-
-        // Special model renderers
-        this.specialModelRenderers.forEach(p -> Registry.register(BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, p.left(), p.right()));
-
-        // Item model types
-        this.itemModelTypes.forEach(p -> Registry.register(BuiltInClientRegistries.ITEM_MODEL_TYPE, p.left(), p.right()));
     }
 
     private void registerBlockModelConsumerDependencies(Predicate<Identifier> markModelDependency){
