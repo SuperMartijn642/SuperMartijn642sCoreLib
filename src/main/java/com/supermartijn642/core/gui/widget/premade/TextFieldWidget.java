@@ -9,9 +9,9 @@ import com.supermartijn642.core.gui.GuiGraphicsHelper;
 import com.supermartijn642.core.gui.widget.BaseWidget;
 import com.supermartijn642.core.gui.widget.WidgetRenderContext;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringUtil;
@@ -146,7 +146,7 @@ public class TextFieldWidget extends BaseWidget {
         if(startX > this.x + this.width)
             startX = this.x + this.width;
 
-        graphics.submitRectangle(startX, startY, endX - startX, endY - startY, p -> p.color(-16776961).renderPipeline(RenderPipelines.GUI_TEXT_HIGHLIGHT));
+        graphics.submitRectangle(startX, startY, endX - startX, endY - startY, p -> p.color(-16776961).renderPipeline(GuiPipeline.TEXT_HIGHLIGHT));
     }
 
     public void clear(){

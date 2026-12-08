@@ -15,7 +15,6 @@
   "client": [
     "dev.DataGeneratorCachedMixin",
     "dev.DataGeneratorConfigMixin",
-    "AbstractContainerScreenMixin",
     "GuiGraphicsExtractorMixin",
     "LevelExtractorMixin",
     "LevelRendererMixin",

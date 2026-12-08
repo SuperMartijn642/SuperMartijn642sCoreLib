@@ -2,7 +2,7 @@ package com.supermartijn642.core.block;
 
 import com.supermartijn642.core.CoreLib;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.util.ProblemReporter;
@@ -77,7 +77,7 @@ public abstract class BaseBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider provider){
+    public CompoundTag getUpdateTag(HolderGetter.Provider provider){
         TagValueOutput output = TagValueOutput.createWithContext(new ProblemReporter.ScopedCollector(this.problemPath(), CoreLib.LOGGER), provider);
         super.saveAdditional(output);
         this.writeClientData(output.child("data"));

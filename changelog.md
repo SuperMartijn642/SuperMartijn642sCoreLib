@@ -1,3 +1,5 @@
+## Update to Minecraft 26.4
+
 ### SuperMartijn642's Core Lib 1.1.27
 - Fixed `Teleporter#includeMount` not leaving other passengers of the mount behind
 - Fixed `Teleporter` not applying target yaw to non-player entities in the same dimension

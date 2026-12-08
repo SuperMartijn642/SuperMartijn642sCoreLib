@@ -8,6 +8,7 @@ import com.supermartijn642.core.util.Holder;
 import com.supermartijn642.core.util.Pair;
 import com.supermartijn642.core.util.TriFunction;
 import net.minecraft.client.color.block.BlockColors;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
@@ -17,11 +18,15 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
+import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
@@ -125,10 +130,7 @@ public class ClientRegistrationHandler {
     private ClientRegistrationHandler(String modid){
         this.modid = modid;
         IEventBus eventBus = ModLoadingContext.get().getActiveContainer().getEventBus();
-        eventBus.addListener(this::handleRegisterRenderersEvent);
-        eventBus.addListener(this::handleRegisterMenuScreensEvent);
-        eventBus.addListener(this::handleRegisterSpecialModelRenderersEvent);
-        eventBus.addListener(this::handleRegisterItemModelsEvent);
+        eventBus.addListener(this::handleInitializeClientRegistriesEvent);
         eventBus.addListener(this::handleRegisterPictureInPictureRenderersEvent);
         eventBus.addListener(this::handleRegisterBlockModelsEvent);
     }
@@ -392,7 +394,7 @@ public class ClientRegistrationHandler {
             throw new IllegalStateException("Duplicate picture in picture renderer registration for state class '" + state + "'!");
     }
 
-    private void handleRegisterRenderersEvent(EntityRenderersEvent.RegisterRenderers e){
+    private void handleInitializeClientRegistriesEvent(InitializeClientRegistriesEvent e){
         this.passedRegisterRenderers = true;
 
         // Entity renderers
@@ -406,7 +408,7 @@ public class ClientRegistrationHandler {
 
             entityTypes.add(entityType);
             // noinspection unchecked,rawtypes
-            e.registerEntityRenderer((EntityType)entityType, (EntityRendererProvider)entry.right()::apply);
+            EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, (EntityType)entityType, (EntityRendererProvider)entry.right()::apply);
         }
 
         // Entity renderers
@@ -420,11 +422,9 @@ public class ClientRegistrationHandler {
 
             blockEntityTypes.add(blockEntityType);
             //noinspection unchecked,rawtypes,NullableProblems
-            e.registerBlockEntityRenderer((BlockEntityType)blockEntityType, (BlockEntityRendererProvider)entry.right()::apply);
+            BlockEntityRenderers.register((WritableRegistry)BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, (BlockEntityType)blockEntityType, (BlockEntityRendererProvider)entry.right()::apply);
         }
-    }
 
-    private void handleRegisterMenuScreensEvent(RegisterMenuScreensEvent e){
         // Container Screens
         Set<MenuType<?>> menuTypes = new HashSet<>();
         for(Pair<Supplier<MenuType<?>>,TriFunction<AbstractContainerMenu,Inventory,Component,Screen>> entry : this.containerScreens){
@@ -436,13 +436,14 @@ public class ClientRegistrationHandler {
 
             menuTypes.add(menuType);
             //noinspection rawtypes,unchecked
-            e.register((MenuType)menuType, (MenuScreens.ScreenConstructor)entry.right()::apply);
+            MenuScreens.register((WritableRegistry)BuiltInClientRegistries.MENU_SCREEN, (MenuType)menuType, (MenuScreens.ScreenConstructor)entry.right()::apply);
         }
-    }
 
-    private void handleRegisterSpecialModelRenderersEvent(RegisterSpecialModelRendererEvent e){
         // Special model renderers
-        this.specialModelRenderers.forEach(p -> e.register(p.left(), p.right()));
+        this.specialModelRenderers.forEach(p -> Registry.register(BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, p.left(), p.right()));
+
+        // Item model types
+        this.itemModelTypes.forEach(p -> Registry.register(BuiltInClientRegistries.ITEM_MODEL_TYPE, p.left(), p.right()));
     }
 
     private void registerBlockModelConsumerDependencies(Predicate<Identifier> markModelDependency){
@@ -520,11 +521,6 @@ public class ClientRegistrationHandler {
             }
             models.put(modelLocation, model);
         }
-    }
-
-    private void handleRegisterItemModelsEvent(RegisterItemModelsEvent e){
-        // Item model types
-        this.itemModelTypes.forEach(p -> e.register(p.left(), p.right()));
     }
 
     private void addSprites(Identifier atlas, Consumer<Identifier> spriteConsumer){

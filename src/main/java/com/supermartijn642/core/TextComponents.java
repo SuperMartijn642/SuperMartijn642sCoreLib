@@ -126,7 +126,7 @@ public class TextComponents {
      * Creates a new {@link TextComponentBuilder} around the given fluid's name.
      */
     public static TextComponentBuilder fluid(Fluid fluid){
-        return translation(fluid.getFluidType().getDescriptionId());
+        return translation(fluid.getDescriptionId());
     }
 
     /**

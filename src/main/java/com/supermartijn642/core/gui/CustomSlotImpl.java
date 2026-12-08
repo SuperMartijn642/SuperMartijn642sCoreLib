@@ -81,7 +81,7 @@ public class CustomSlotImpl extends Slot implements CustomSlot {
     private boolean active = true;
 
     private CustomSlotImpl(Container vanillaContainer, int vanillaSlot, int x, int y, int width, int height, Supplier<ItemStack> getter, Consumer<ItemStack> setter, ToIntFunction<ItemStack> inserter, Function<Integer,ItemStack> extractor, ToIntFunction<ItemStack> capacity, Predicate<ItemStack> filter, SlotChangeListener onInsert, SlotChangeListener onExtract, boolean canInsert, boolean canExtract, boolean scaleItemToSize, boolean showBackground, boolean showItem, boolean showHighlight){
-        super(vanillaContainer == null ? EMPTY_CONTAINER : vanillaContainer, vanillaSlot, x, y);
+        super(vanillaContainer == null ? EMPTY_CONTAINER : vanillaContainer, vanillaSlot, x, y, getSection(vanillaContainer, vanillaSlot));
         this.width = width;
         this.height = height;
         this.getter = getter == null ? () -> ItemStack.EMPTY : getter;
@@ -119,6 +119,12 @@ public class CustomSlotImpl extends Slot implements CustomSlot {
         this.showBackground = showBackground;
         this.showItem = showItem;
         this.showHighlight = showHighlight;
+    }
+
+    private static Section getSection(Container vanillaContainer, int vanillaSlot){
+        if(vanillaContainer instanceof Inventory)
+            return vanillaSlot < 9 ? Section.HOTBAR : vanillaSlot < 36 ? Section.INVENTORY : Section.EQUIPMENT;
+        return Section.CONTAINER;
     }
 
     @Override

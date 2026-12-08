@@ -1,11 +1,14 @@
 package com.supermartijn642.core.render;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.pipeline.*;
 import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.core.block.BlockShape;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -18,10 +21,24 @@ import org.joml.Matrix4f;
  */
 public class RenderUtils {
 
+    private static final RenderPipeline.Snippet LINES_SNIPPET = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+        .withVertexShader("core/rendertype_lines")
+        .withFragmentShader("core/rendertype_lines")
+        .withCull(false)
+        .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH)
+        .withPrimitiveTopology(PrimitiveTopology.LINES)
+        .buildSnippet();
+    private static final RenderPipeline.Snippet DEBUG_FILLED_SNIPPET = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+        .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+        .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+        .withVertexShader("core/position_color")
+        .withFragmentShader("core/position_color")
+        .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+        .withPrimitiveTopology(PrimitiveTopology.QUADS)
+        .buildSnippet();
     private static final RenderType LINES = RenderType.create(
         "supermartijn642corelib:lines",
-        RenderSetup.builder(RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
-            .withLocation("pipeline/lines_translucent")
+        RenderSetup.nonOitBuilder(RenderPipeline.builder(LINES_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("supermartijn642corelib", "lines"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false)
@@ -31,8 +48,7 @@ public class RenderUtils {
     );
     private static final RenderType LINES_NO_DEPTH = RenderType.create(
         "supermartijn642corelib:lines_no_depth",
-        RenderSetup.builder(RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
-            .withLocation("pipeline/lines_translucent")
+        RenderSetup.nonOitBuilder(RenderPipeline.builder(LINES_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("supermartijn642corelib", "lines_no_depth"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false)
@@ -42,7 +58,7 @@ public class RenderUtils {
     );
     private static final RenderType QUADS = RenderType.create(
         "supermartijn642corelib:quads",
-        RenderSetup.builder(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+        RenderSetup.nonOitBuilder(RenderPipeline.builder(DEBUG_FILLED_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("supermartijn642corelib", "quads"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false)
@@ -52,7 +68,7 @@ public class RenderUtils {
     );
     private static final RenderType QUADS_NO_DEPTH = RenderType.create(
         "supermartijn642corelib:quads_no_depth",
-        RenderSetup.builder(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+        RenderSetup.nonOitBuilder(RenderPipeline.builder(DEBUG_FILLED_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("supermartijn642corelib", "quads_no_depth"))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false)

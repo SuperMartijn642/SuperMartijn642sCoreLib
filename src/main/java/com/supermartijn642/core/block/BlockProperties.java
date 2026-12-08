@@ -8,7 +8,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
@@ -34,7 +35,7 @@ public class BlockProperties {
         BlockProperties properties = BlockProperties.create();
         properties.mapColor = vanilla.mapColor;
         properties.hasCollision = vanilla.hasCollision;
-        properties.soundType = vanilla.soundType;
+        properties.soundSet = vanilla.blockSoundSet;
         properties.lightLevel = vanilla.lightEmission;
         properties.explosionResistance = vanilla.explosionResistance;
         properties.destroyTime = vanilla.destroyTime;
@@ -63,7 +64,7 @@ public class BlockProperties {
 
     private Function<BlockState,MapColor> mapColor;
     private boolean hasCollision = true;
-    private SoundType soundType = SoundType.STONE;
+    private Optional<ResourceKey<BlockSoundSet>> soundSet = Optional.of(BlockSoundSets.STONE);
     private ToIntFunction<BlockState> lightLevel = state -> 0;
     private float explosionResistance;
     private float destroyTime;
@@ -109,8 +110,13 @@ public class BlockProperties {
         return this.collision(false);
     }
 
-    public BlockProperties sound(SoundType soundTypeIn){
-        this.soundType = soundTypeIn;
+    public BlockProperties sound(ResourceKey<BlockSoundSet> soundSet){
+        this.soundSet = Optional.of(soundSet);
+        return this;
+    }
+
+    public BlockProperties noSound(){
+        this.soundSet = Optional.empty();
         return this;
     }
 
@@ -289,7 +295,10 @@ public class BlockProperties {
             properties.mapColor(this.mapColor);
         if(!this.hasCollision)
             properties.noCollision();
-        properties.sound(this.soundType);
+        if(this.soundSet.isPresent())
+            properties.sound(this.soundSet.get());
+        else
+            properties.noSound();
         properties.lightLevel(this.lightLevel);
         properties.strength(this.explosionResistance);
         properties.destroyTime(this.destroyTime);
