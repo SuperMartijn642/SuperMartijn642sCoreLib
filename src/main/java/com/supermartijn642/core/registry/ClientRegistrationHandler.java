@@ -7,6 +7,7 @@ import com.supermartijn642.core.render.CustomItemRenderer;
 import com.supermartijn642.core.util.Holder;
 import com.supermartijn642.core.util.Pair;
 import com.supermartijn642.core.util.TriFunction;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.rendering.v1.SpecialBlockRendererRegistry;
 import net.fabricmc.loader.api.FabricLoader;
@@ -40,7 +41,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.*;
@@ -85,13 +85,57 @@ public class ClientRegistrationHandler {
     }
 
     @ApiStatus.Internal
-    public static void applyBlockModelOverwritesInternal(Map<BlockState,BlockStateModel> models){
-        REGISTRATION_HELPER_MAP.values().forEach(handler -> handler.applyBlockModelOverwrites(models));
-    }
+    public static void registerModelOverwritesInternal(ModelLoadingPlugin.Context pluginContext){
+        // Collect the model overwrites per block and per item
+        Map<Block,List<Pair<String,Function<BlockStateModel,BlockStateModel>>>> blockOverwrites = new HashMap<>();
+        Map<Identifier,List<Pair<String,Function<ItemModel,ItemModel>>>> itemOverwrites = new HashMap<>();
+        REGISTRATION_HELPER_MAP.values().forEach(handler -> handler.collectModelOverwrites(blockOverwrites, itemOverwrites));
 
-    @ApiStatus.Internal
-    public static void applyItemModelOverwritesInternal(Map<Identifier,ItemModel> models){
-        REGISTRATION_HELPER_MAP.values().forEach(handler -> handler.applyItemModelOverwrites(models));
+        // Apply the overwrites whenever a model gets baked, as ModernFix may bake models lazily
+        if(!blockOverwrites.isEmpty()){
+            pluginContext.modifyBlockModelAfterBake().register((model, context) -> {
+                List<Pair<String,Function<BlockStateModel,BlockStateModel>>> overwrites = blockOverwrites.get(context.state().getBlock());
+                if(overwrites == null)
+                    return model;
+                for(Pair<String,Function<BlockStateModel,BlockStateModel>> overwrite : overwrites){
+                    BlockStateModel newModel;
+                    try{
+                        newModel = overwrite.right().apply(model);
+                    }catch(Exception e){
+                        CoreLib.LOGGER.error("Encountered an error while applying block model overwrite from mod '{}' for block state '{}'!", overwrite.left(), context.state(), e);
+                        continue;
+                    }
+                    if(newModel == null){
+                        CoreLib.LOGGER.error("Block model overwrite from mod '{}' for block state '{}' returned null!", overwrite.left(), context.state());
+                        continue;
+                    }
+                    model = newModel;
+                }
+                return model;
+            });
+        }
+        if(!itemOverwrites.isEmpty()){
+            pluginContext.modifyItemModelAfterBake().register((model, context) -> {
+                List<Pair<String,Function<ItemModel,ItemModel>>> overwrites = itemOverwrites.get(context.itemId());
+                if(overwrites == null)
+                    return model;
+                for(Pair<String,Function<ItemModel,ItemModel>> overwrite : overwrites){
+                    ItemModel newModel;
+                    try{
+                        newModel = overwrite.right().apply(model);
+                    }catch(Exception e){
+                        CoreLib.LOGGER.error("Encountered an error while applying item model overwrite from mod '{}' for item '{}'!", overwrite.left(), context.itemId(), e);
+                        continue;
+                    }
+                    if(newModel == null){
+                        CoreLib.LOGGER.error("Item model overwrite from mod '{}' for item '{}' returned null!", overwrite.left(), context.itemId());
+                        continue;
+                    }
+                    model = newModel;
+                }
+                return model;
+            });
+        }
     }
 
     /**
@@ -606,33 +650,15 @@ public class ClientRegistrationHandler {
         }
     }
 
-    private void applyBlockModelOverwrites(Map<BlockState,BlockStateModel> models){
+    private void collectModelOverwrites(Map<Block,List<Pair<String,Function<BlockStateModel,BlockStateModel>>>> blockOverwrites, Map<Identifier,List<Pair<String,Function<ItemModel,ItemModel>>>> itemOverwrites){
         for(Pair<Supplier<Block>,Function<BlockStateModel,BlockStateModel>> overwrite : this.blockModelOverwrites){
             Block block = overwrite.left().get();
             if(block == null){
                 CoreLib.LOGGER.error("Got 'null' block for block model overwrite from mod '{}'!", this.modid);
                 continue;
             }
-            for(BlockState state : block.getStateDefinition().getPossibleStates()){
-                BlockStateModel model = models.get(state);
-                if(model == null)
-                    continue;
-                try{
-                    model = overwrite.right().apply(model);
-                }catch(Exception e){
-                    CoreLib.LOGGER.error("Encountered an error while applying block model overwrite from mod '{}' for block state '{}'!", this.modid, state, e);
-                    continue;
-                }
-                if(model == null){
-                    CoreLib.LOGGER.error("Block model overwrite from mod '{}' for block state '{}' returned null!", this.modid, state);
-                    continue;
-                }
-                models.put(state, model);
-            }
+            blockOverwrites.computeIfAbsent(block, b -> new ArrayList<>()).add(Pair.of(this.modid, overwrite.right()));
         }
-    }
-
-    private void applyItemModelOverwrites(Map<Identifier,ItemModel> models){
         for(Pair<Supplier<Item>,Function<ItemModel,ItemModel>> overwrite : this.itemModelOverwrites){
             Item item = overwrite.left().get();
             if(item == null){
@@ -640,20 +666,7 @@ public class ClientRegistrationHandler {
                 continue;
             }
             Identifier modelLocation = item.components().get(DataComponents.ITEM_MODEL);
-            ItemModel model = models.get(modelLocation);
-            if(model == null)
-                continue;
-            try{
-                model = overwrite.right().apply(model);
-            }catch(Exception e){
-                CoreLib.LOGGER.error("Encountered an error while applying item model overwrite from mod '{}' for item '{}'!", this.modid, item, e);
-                continue;
-            }
-            if(model == null){
-                CoreLib.LOGGER.error("Item model overwrite from mod '{}' for item '{}' returned null!", this.modid, item);
-                continue;
-            }
-            models.put(modelLocation, model);
+            itemOverwrites.computeIfAbsent(modelLocation, l -> new ArrayList<>()).add(Pair.of(this.modid, overwrite.right()));
         }
     }
 
