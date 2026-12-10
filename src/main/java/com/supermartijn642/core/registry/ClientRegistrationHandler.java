@@ -40,7 +40,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 /**
  * Created 14/07/2022 by SuperMartijn642
@@ -114,7 +113,11 @@ public class ClientRegistrationHandler {
 
     private ClientRegistrationHandler(String modid){
         this.modid = modid;
-        ModelLoadingPluginManager.registerPlugin(context -> this.handleModelRegistryEvent(context::addModels));
+        ModelLoadingPluginManager.registerPlugin(context -> {
+            this.handleModelRegistryEvent(context::addModels);
+            // Apply the overwrites whenever a model gets baked, as ModernFix may bake models lazily
+            context.modifyModelAfterBake().register((model, modifierContext) -> this.applyModelOverwrites(model, modifierContext.id()));
+        });
     }
 
     /**
@@ -661,26 +664,21 @@ public class ClientRegistrationHandler {
 
             modelRegistry.put(entry.getKey(), model);
         }
+    }
 
-        // Model overwrites
+    private BakedModel applyModelOverwrites(BakedModel model, ResourceLocation identifier){
+        if(model == null)
+            return null;
+
         for(Pair<Predicate<ResourceLocation>,Function<BakedModel,BakedModel>> pair : this.modelOverwrites){
-            // Find all the identifiers which should be replaced
-            List<ResourceLocation> modelIdentifiers = modelRegistry.keySet().stream()
-                .filter(identifier -> pair.left().test(identifier))
-                .collect(Collectors.toList());
+            if(!pair.left().test(identifier))
+                continue;
 
-            for(ResourceLocation identifier : modelIdentifiers){
-                if(!modelRegistry.containsKey(identifier))
-                    throw new RuntimeException("No model registered for model overwrite '" + identifier + "'!");
-
-                BakedModel model = modelRegistry.get(identifier);
-                model = pair.right().apply(model);
-                if(model == null)
-                    throw new RuntimeException("Model overwrite for '" + identifier + "' returned a null model!");
-
-                modelRegistry.put(identifier, model);
-            }
+            model = pair.right().apply(model);
+            if(model == null)
+                throw new RuntimeException("Model overwrite for '" + identifier + "' returned a null model!");
         }
+        return model;
     }
 
     private void addSprites(ResourceLocation atlas, Consumer<ResourceLocation> spriteConsumer){
