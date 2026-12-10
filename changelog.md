@@ -1,3 +1,6 @@
+### SuperMartijn642's Core Lib 1.1.27.1
+- Fixed model overwrites not being applied with ModernFix's dynamic resources
+
 ### SuperMartijn642's Core Lib 1.1.27
 - Fixed `Teleporter` keeping the velocity of non-player entities teleported to another dimension
 - Fixed `Teleporter#includeMount` not leaving other passengers of the mount behind
