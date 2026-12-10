@@ -1,19 +1,16 @@
 package com.supermartijn642.core.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
-import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import com.supermartijn642.core.CoreLib;
 import com.supermartijn642.core.registry.ClientRegistrationHandler;
 import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.SingleVariant;
-import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.client.resources.model.ResolvedModel;
 import net.minecraft.client.resources.model.SimpleModelWrapper;
 import net.minecraft.client.resources.model.sprite.MaterialBaker;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -22,7 +19,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.Function;
 
@@ -53,34 +49,6 @@ public class ModelBakeryMixin {
             ClientRegistrationHandler.applyBlockModelConsumersInternal(modelGetter);
         }catch(Exception e){
             CoreLib.LOGGER.error("Encountered an error while applying model consumers!", e);
-        }
-    }
-
-    @Inject(
-        method = "bakeModels",
-        at = @At(
-            value = "INVOKE",
-            target = "Ljava/util/Map;forEach(Ljava/util/function/BiConsumer;)V",
-            shift = At.Shift.BEFORE
-        ),
-        require = 1,
-        allow = 1
-    )
-    private void bakeModelsTail(MaterialBaker materials, Executor executor, CallbackInfoReturnable<ModelBakery.BakingResult> ci, @Local(ordinal = 0) LocalRef<CompletableFuture<Map<BlockState,BlockStateModel>>> blockModels, @Local(ordinal = 1) LocalRef<CompletableFuture<Map<Identifier,ItemModel>>> itemModels){
-        // Catch errors here to prevent the model manager from continuously retrying to load models
-        try{
-            // Apply block model overwrites
-            blockModels.set(blockModels.get().whenCompleteAsync((models, exception) -> {
-                if(exception == null)
-                    ClientRegistrationHandler.applyBlockModelOverwritesInternal(models);
-            }));
-            // Apply item model overwrites
-            itemModels.set(itemModels.get().whenCompleteAsync((models, exception) -> {
-                if(exception == null)
-                    ClientRegistrationHandler.applyItemModelOverwritesInternal(models);
-            }));
-        }catch(Exception e){
-            CoreLib.LOGGER.error("Encountered an error while applying model overwrites!", e);
         }
     }
 }
