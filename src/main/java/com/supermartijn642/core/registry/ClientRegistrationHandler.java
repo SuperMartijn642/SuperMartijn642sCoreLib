@@ -8,6 +8,9 @@ import com.supermartijn642.core.util.Holder;
 import com.supermartijn642.core.util.Pair;
 import com.supermartijn642.core.util.TriFunction;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.fabricmc.fabric.api.client.model.loading.v1.WrapperGroupableModel;
+import net.fabricmc.fabric.api.client.model.loading.v1.WrapperUnbakedModel;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.SpecialBlockRendererRegistry;
 import net.fabricmc.loader.api.FabricLoader;
@@ -17,6 +20,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.client.renderer.block.model.TextureSlots;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
@@ -27,6 +32,8 @@ import net.minecraft.client.renderer.item.ItemModels;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.client.renderer.special.SpecialModelRenderers;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -80,12 +87,68 @@ public class ClientRegistrationHandler {
     }
 
     @ApiStatus.Internal
-    public static Map<ResourceLocation,Function<BakedModel,BakedModel>> gatherModelOverwritesInternal(){
+    public static void registerModelOverwritesInternal(ModelLoadingPlugin.Context pluginContext){
+        Map<ResourceLocation,Function<BakedModel,BakedModel>> modelOverwrites = gatherModelOverwritesInternal();
+        Map<ResourceLocation,Function<BakedModel,BakedModel>> blockOverwrites = gatherBlockModelOverwritesInternal();
+
+        // Apply the overwrites whenever a model gets baked, as ModernFix may bake models lazily
+        if(!modelOverwrites.isEmpty()){
+            pluginContext.modifyModelOnLoad().register((model, context) -> {
+                Function<BakedModel,BakedModel> overwrite = modelOverwrites.get(context.id());
+                if(model == null || overwrite == null)
+                    return model;
+                return new WrapperUnbakedModel(model) {
+                    @Override
+                    public BakedModel bake(TextureSlots textures, ModelBaker baker, ModelState settings, boolean ambientOcclusion, boolean isSideLit, ItemTransforms transformation){
+                        BakedModel baked = super.bake(textures, baker, settings, ambientOcclusion, isSideLit, transformation);
+                        BakedModel newModel;
+                        try{
+                            newModel = overwrite.apply(baked);
+                        }catch(Exception e){
+                            CoreLib.LOGGER.error("Encountered an error while applying model overwrite for location '{}'!", context.id(), e);
+                            return baked;
+                        }
+                        if(newModel == null){
+                            CoreLib.LOGGER.error("Model overwrite for location '{}' returned null!", context.id());
+                            return baked;
+                        }
+                        return newModel;
+                    }
+                };
+            });
+        }
+        if(!blockOverwrites.isEmpty()){
+            pluginContext.modifyBlockModelOnLoad().register((model, context) -> {
+                Function<BakedModel,BakedModel> overwrite = blockOverwrites.get(context.id().id());
+                if(overwrite == null)
+                    return model;
+                return new WrapperGroupableModel(model) {
+                    @Override
+                    public BakedModel bake(ModelBaker baker){
+                        BakedModel baked = super.bake(baker);
+                        BakedModel newModel;
+                        try{
+                            newModel = overwrite.apply(baked);
+                        }catch(Exception e){
+                            CoreLib.LOGGER.error("Encountered an error while applying block model overwrite for block state '{}'!", context.id(), e);
+                            return baked;
+                        }
+                        if(newModel == null){
+                            CoreLib.LOGGER.error("Block model overwrite for block state '{}' returned null!", context.id());
+                            return baked;
+                        }
+                        return newModel;
+                    }
+                };
+            });
+        }
+    }
+
+    private static Map<ResourceLocation,Function<BakedModel,BakedModel>> gatherModelOverwritesInternal(){
         return combineModelOverwrites(handler -> handler.modelOverwrites);
     }
 
-    @ApiStatus.Internal
-    public static Map<ResourceLocation,Function<BakedModel,BakedModel>> gatherBlockModelOverwritesInternal(){
+    private static Map<ResourceLocation,Function<BakedModel,BakedModel>> gatherBlockModelOverwritesInternal(){
         return combineModelOverwrites(
             handler -> handler.blockModelOverwrites.stream()
                 .collect(Collectors.toMap(

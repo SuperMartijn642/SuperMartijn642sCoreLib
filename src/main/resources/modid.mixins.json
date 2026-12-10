@@ -18,7 +18,6 @@
     "GameRendererMixin",
     "LevelRendererMixin",
     "MinecraftMixin",
-    "ModelBakerImplMixin",
     "ModelBakeryMixin",
     "ModelManagerMixin",
     "MultiPlayerGameModeMixin",
