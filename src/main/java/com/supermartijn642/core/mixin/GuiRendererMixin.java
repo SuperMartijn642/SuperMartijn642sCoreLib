@@ -16,9 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Created 08/07/2025 by SuperMartijn642
@@ -41,7 +39,15 @@ public class GuiRendererMixin {
     )
     private void init(GuiRenderState renderState, FeatureRenderDispatcher featureRenderDispatcher, List<?> ignore, CallbackInfo ci, @Local LocalRef<List<PictureInPictureRenderer<?>>> pictureInPictureRenderers){
         List<PictureInPictureRenderer<?>> mutableRenderers = new ArrayList<>(pictureInPictureRenderers.get());
-        ClientRegistrationHandler.registerPictureInPictureRenderersInternal(mutableRenderers::add);
+        Set<Class<?>> stateClasses = new HashSet<>();
+        for(PictureInPictureRenderer<?> renderer : mutableRenderers)
+            stateClasses.add(renderer.getRenderStateClass());
+        ClientRegistrationHandler.registerPictureInPictureRenderersInternal(renderer -> {
+            if(stateClasses.add(renderer.getRenderStateClass()))
+                mutableRenderers.add(renderer);
+            else
+                renderer.close();
+        });
         pictureInPictureRenderers.set(mutableRenderers);
     }
 
