@@ -1,3 +1,7 @@
+### SuperMartijn642's Core Lib 1.1.27.1
+- Fixed model overwrites not being applied with ModernFix's dynamic resources
+- Fixed crash on startup with Meteor Client
+
 ## Update to Minecraft 26.4
 
 ### SuperMartijn642's Core Lib 1.1.27
