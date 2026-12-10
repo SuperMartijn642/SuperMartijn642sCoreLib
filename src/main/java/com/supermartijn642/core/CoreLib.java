@@ -13,6 +13,7 @@ import com.supermartijn642.core.registry.*;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.Services;
@@ -99,6 +100,9 @@ public class CoreLib implements ModInitializer {
      */
     public static void afterInitializeClient(){
         ClientRegistrationHandler.registerRenderersInternal();
+
+        // Apply model overwrites through Fabric API's model loading hooks
+        ModelLoadingPlugin.register(ClientRegistrationHandler::registerModelOverwritesInternal);
     }
 
     /**

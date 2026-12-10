@@ -2,6 +2,7 @@
 - Fixed `Teleporter#includeMount` not leaving other passengers of the mount behind
 - Fixed `Teleporter` not applying target yaw to non-player entities in the same dimension
 - Fixed passengers getting dismounted by `Teleporter` when teleporting their vehicle fails
+- Fixed model overwrites not being applied with ModernFix's dynamic resources on Fabric
 
 ### SuperMartijn642's Core Lib 1.1.26c
 - Fixed `ScreenUtils#withScissor` ignoring model view stack translation
