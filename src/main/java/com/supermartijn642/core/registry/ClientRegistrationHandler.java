@@ -7,6 +7,7 @@ import com.supermartijn642.core.util.Holder;
 import com.supermartijn642.core.util.Pair;
 import com.supermartijn642.core.util.TriFunction;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -41,7 +42,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 /**
  * Created 14/07/2022 by SuperMartijn642
@@ -64,7 +64,7 @@ public class ClientRegistrationHandler {
     @ApiStatus.Internal
     public static void registerModelOverwritesInternal(Map<ModelResourceLocation,BakedModel> modelRegistry){
         haveModelsBeenRegistered = true;
-        REGISTRATION_HELPER_MAP.values().forEach(handler -> handler.registerModelOverwrites(modelRegistry));
+        REGISTRATION_HELPER_MAP.values().forEach(handler -> handler.registerSpecialModels(modelRegistry));
     }
 
     /**
@@ -113,7 +113,10 @@ public class ClientRegistrationHandler {
 
     private ClientRegistrationHandler(String modid){
         this.modid = modid;
-        ModelLoadingPluginManager.registerPlugin(context -> this.handleModelRegistryEvent(context::addModels));
+        ModelLoadingPluginManager.registerPlugin(context -> {
+            this.handleModelRegistryEvent(context::addModels);
+            this.registerModelOverwrites(context);
+        });
     }
 
     /**
@@ -649,7 +652,7 @@ public class ClientRegistrationHandler {
         out.accept(this.models);
     }
 
-    private void registerModelOverwrites(Map<ModelResourceLocation,BakedModel> modelRegistry){
+    private void registerSpecialModels(Map<ModelResourceLocation,BakedModel> modelRegistry){
         // Special models
         for(Map.Entry<ModelResourceLocation,Supplier<BakedModel>> entry : this.specialModels.entrySet()){
             ModelResourceLocation identifier = entry.getKey();
@@ -662,26 +665,31 @@ public class ClientRegistrationHandler {
 
             modelRegistry.put(entry.getKey(), model);
         }
+    }
 
-        // Model overwrites
-        for(Pair<Predicate<ModelResourceLocation>,Function<BakedModel,BakedModel>> pair : this.modelOverwrites){
-            // Find all the identifiers which should be replaced
-            List<ModelResourceLocation> modelIdentifiers = modelRegistry.keySet().stream()
-                .filter(identifier -> pair.left().test(identifier))
-                .collect(Collectors.toList());
-
-            for(ModelResourceLocation identifier : modelIdentifiers){
-                if(!modelRegistry.containsKey(identifier))
-                    throw new RuntimeException("No model registered for model overwrite '" + identifier + "'!");
-
-                BakedModel model = modelRegistry.get(identifier);
-                model = pair.right().apply(model);
-                if(model == null)
-                    throw new RuntimeException("Model overwrite for '" + identifier + "' returned a null model!");
-
-                modelRegistry.put(identifier, model);
+    private void registerModelOverwrites(ModelLoadingPlugin.Context pluginContext){
+        // Apply the overwrites whenever a model gets baked, as ModernFix may bake models lazily
+        pluginContext.modifyModelAfterBake().register((model, context) -> {
+            if(model == null || context.topLevelId() == null)
+                return model;
+            for(Pair<Predicate<ModelResourceLocation>,Function<BakedModel,BakedModel>> pair : this.modelOverwrites){
+                if(!pair.left().test(context.topLevelId()))
+                    continue;
+                BakedModel newModel;
+                try{
+                    newModel = pair.right().apply(model);
+                }catch(Exception e){
+                    CoreLib.LOGGER.error("Encountered an error while applying model overwrite from mod '{}' for model '{}'!", this.modid, context.topLevelId(), e);
+                    continue;
+                }
+                if(newModel == null){
+                    CoreLib.LOGGER.error("Model overwrite from mod '{}' for model '{}' returned a null model!", this.modid, context.topLevelId());
+                    continue;
+                }
+                model = newModel;
             }
-        }
+            return model;
+        });
     }
 
     private void addSprites(ResourceLocation atlas, Consumer<ResourceLocation> spriteConsumer){
