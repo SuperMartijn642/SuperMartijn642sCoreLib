@@ -1,3 +1,7 @@
+### SuperMartijn642's Core Lib 1.1.27.1
+- Fixed model overwrites not being applied with ModernFix's dynamic resources
+- Fixed crash on startup with Meteor Client
+
 ### SuperMartijn642's Core Lib 1.1.27
 - Fixed `Teleporter#includeMount` not leaving other passengers of the mount behind
 - Fixed `Teleporter` not applying target yaw to non-player entities in the same dimension
