@@ -22,6 +22,10 @@ public class CustomSlotImpl implements CustomSlot {
         return new BuilderImpl();
     }
 
+    public static CustomSlot fromSlot(Slot slot){
+        return slot instanceof VanillaSlot vanillaSlot ? vanillaSlot.getCustomSlot() : slot instanceof CustomSlot customSlot ? customSlot : null;
+    }
+
     private static final Container EMPTY_CONTAINER = new Container() {
         @Override
         public int getContainerSize(){
@@ -197,6 +201,10 @@ public class CustomSlotImpl implements CustomSlot {
     private class VanillaSlot extends Slot {
         public VanillaSlot(Container vanillaContainer, int vanillaSlot, int x, int y){
             super(vanillaContainer == null ? EMPTY_CONTAINER : vanillaContainer, vanillaSlot, x, y);
+        }
+
+        public CustomSlot getCustomSlot(){
+            return CustomSlotImpl.this;
         }
 
         @Override
