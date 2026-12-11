@@ -13,11 +13,13 @@ import com.supermartijn642.core.registry.GeneratorRegistrationHandler;
 import com.supermartijn642.core.registry.RegistrationHandler;
 import com.supermartijn642.core.registry.Registries;
 import com.supermartijn642.core.registry.RegistryEntryAcceptor;
+import com.supermartijn642.core.render.IrisCompat;
 import net.minecraft.server.Services;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import org.slf4j.Logger;
@@ -64,6 +66,10 @@ public class CoreLib {
         GeneratorRegistrationHandler.get("supermartijn642corelib").addGenerator(cache -> new CoreLibAtlasSourceGenerator("supermartijn642corelib", cache));
         // Register generator for translations
         GeneratorRegistrationHandler.get("supermartijn642corelib").addGenerator(cache -> new CoreLibLanguageGenerator("supermartijn642corelib", cache));
+
+        // Give the render utils pipelines shader pack programs when Iris is installed
+        if(CommonUtils.getEnvironmentSide() == CoreSide.CLIENT && CommonUtils.isModLoaded("iris"))
+            eventBus.addListener((Consumer<FMLClientSetupEvent>)event -> event.enqueueWork(IrisCompat::assignPipelines));
 
         // Add all BaseItem instances to their respective creative tabs
         eventBus.addListener((Consumer<BuildCreativeModeTabContentsEvent>)event -> {
