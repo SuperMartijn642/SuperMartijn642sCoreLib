@@ -120,10 +120,11 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
             for(Slot slot : this.container.slots){
                 if(!slot.isActive())
                     continue;
-                if(slot instanceof CustomSlot){
-                    if(((CustomSlot)slot).showBackground()){
+                CustomSlot customSlot = CustomSlotImpl.fromSlot(slot);
+                if(customSlot != null){
+                    if(customSlot.showBackground()){
                         ScreenUtils.bindTexture(SLOT_TEXTURE);
-                        ScreenUtils.drawTexture(poseStack, slot.x - 1, slot.y - 1, ((CustomSlot)slot).getWidth(), ((CustomSlot)slot).getHeight());
+                        ScreenUtils.drawTexture(poseStack, slot.x - 1, slot.y - 1, customSlot.getWidth(), customSlot.getHeight());
                     }
                 }else{
                     ScreenUtils.bindTexture(SLOT_TEXTURE);
@@ -147,9 +148,9 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
             if(!slot.isActive())
                 continue;
 
-            if(slot instanceof CustomSlot){
+            CustomSlot customSlot = CustomSlotImpl.fromSlot(slot);
+            if(customSlot != null){
                 // Custom slot
-                CustomSlot customSlot = (CustomSlot)slot;
                 int slotWidth = customSlot.getWidth();
                 int slotHeight = customSlot.getHeight();
                 if(customSlot.showItem()){
