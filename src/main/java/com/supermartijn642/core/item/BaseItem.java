@@ -1,6 +1,7 @@
 package com.supermartijn642.core.item;
 
 import com.supermartijn642.core.CoreLib;
+import com.supermartijn642.core.registry.RegistrationHandler;
 import com.supermartijn642.core.registry.Registries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -22,6 +23,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -35,13 +37,29 @@ public class BaseItem extends Item {
     private boolean resolvedRegistryDependencies;
 
     public BaseItem(Properties properties){
-        super(removeDescriptionAndModelFromProperties(properties));
+        this(properties, null);
+    }
+
+    /**
+     * Use this constructor when the item is not created from a {@link RegistrationHandler} supplier.
+     * @param identifier the identifier the item will be registered under
+     */
+    public BaseItem(Properties properties, ResourceLocation identifier){
+        super(removeDescriptionAndModelFromProperties(properties, identifier));
         this.properties = null;
         this.queueForCreativeGroups();
     }
 
     public BaseItem(ItemProperties properties){
-        super(removeDescriptionAndModelFromProperties(properties.toUnderlying()));
+        this(properties, null);
+    }
+
+    /**
+     * Use this constructor when the item is not created from a {@link RegistrationHandler} supplier.
+     * @param identifier the identifier the item will be registered under
+     */
+    public BaseItem(ItemProperties properties, ResourceLocation identifier){
+        super(removeDescriptionAndModelFromProperties(properties.toUnderlying(), identifier));
         this.properties = properties;
         this.queueForCreativeGroups();
     }
@@ -51,10 +69,17 @@ public class BaseItem extends Item {
             this.properties.groups.forEach(group -> CoreLib.addItemToCreativeGroup(group, this));
     }
 
-    private static Properties removeDescriptionAndModelFromProperties(Properties properties){
+    private static Properties removeDescriptionAndModelFromProperties(Properties properties, @Nullable ResourceLocation identifier){
+        if(identifier != null)
+            properties.setId(ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, identifier));
+        else if(properties.id == null){
+            identifier = RegistrationHandler.getCurrentIdentifier();
+            if(identifier == null)
+                identifier = ResourceLocation.fromNamespaceAndPath("supermartijn642corelib", "dummy");
+            properties.setId(ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, identifier));
+        }
         return properties.overrideDescription("")
-            .overrideModel(ResourceLocation.withDefaultNamespace("builtin/missing"))
-            .setId(ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, ResourceLocation.fromNamespaceAndPath("supermartijn642corelib", "dummy")));
+            .overrideModel(ResourceLocation.withDefaultNamespace("builtin/missing"));
     }
 
     @ApiStatus.Internal
