@@ -25,6 +25,8 @@ import net.minecraftforge.common.crafting.conditions.ICondition;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.RegisterEvent;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -39,6 +41,7 @@ public class RegistrationHandler {
      * Contains one registration helper per modid
      */
     private static final Map<String,RegistrationHandler> REGISTRATION_HELPER_MAP = new HashMap<>();
+    private static final ThreadLocal<Identifier> CURRENT_IDENTIFIER = new ThreadLocal<>();
 
     /**
      * Get a registration handler for a given modid. This will always return one unique registration handler per modid.
@@ -58,6 +61,15 @@ public class RegistrationHandler {
             CoreLib.LOGGER.warn("Mod is requesting registration helper for modid '" + modid + "'!");
 
         return REGISTRATION_HELPER_MAP.computeIfAbsent(modid, RegistrationHandler::new);
+    }
+
+    /**
+     * Gets the identifier of the entry whose supplier is currently being called.
+     * @return the identifier of the entry being created, or {@code null} if no entry is being created
+     */
+    @ApiStatus.Internal
+    public static @Nullable Identifier getCurrentIdentifier(){
+        return CURRENT_IDENTIFIER.get();
     }
 
     private final String modid;
@@ -523,7 +535,13 @@ public class RegistrationHandler {
     private <T> void registerEntries(Registries.Registry<T> registry){
         Map<Identifier,Supplier<?>> entries = this.entryMap.get(registry);
         for(Map.Entry<Identifier,Supplier<?>> entry : entries.entrySet()){
-            T object = (T)entry.getValue().get();
+            T object;
+            CURRENT_IDENTIFIER.set(entry.getKey());
+            try{
+                object = (T)entry.getValue().get();
+            }finally{
+                CURRENT_IDENTIFIER.remove();
+            }
             registry.register(entry.getKey(), object);
         }
     }
