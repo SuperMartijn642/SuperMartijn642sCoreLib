@@ -1,6 +1,7 @@
 package com.supermartijn642.core.mixin;
 
 import com.supermartijn642.core.gui.CustomSlot;
+import com.supermartijn642.core.gui.CustomSlotImpl;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.inventory.Slot;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,8 +22,8 @@ public class GuiContainerMixin {
         cancellable = true
     )
     private void isMouseOverSlot(Slot slot, int mouseX, int mouseY, CallbackInfoReturnable<Boolean> ci){
-        if(slot instanceof CustomSlot){
-            CustomSlot customSlot = (CustomSlot)slot;
+        CustomSlot customSlot = CustomSlotImpl.fromSlot(slot);
+        if(customSlot != null){
             ci.setReturnValue(this.isPointInRegion(
                 slot.xPos, slot.yPos,
                 customSlot.getWidth() - 2, customSlot.getHeight() - 2,

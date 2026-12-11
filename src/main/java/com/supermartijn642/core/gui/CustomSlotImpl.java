@@ -19,6 +19,10 @@ public class CustomSlotImpl implements CustomSlot {
         return new BuilderImpl();
     }
 
+    public static CustomSlot fromSlot(Slot slot){
+        return slot instanceof VanillaSlot ? ((VanillaSlot)slot).getCustomSlot() : slot instanceof CustomSlot ? (CustomSlot)slot : null;
+    }
+
     private static final IInventory EMPTY_CONTAINER = new IInventory() {
         @Override
         public String getName(){
@@ -250,6 +254,10 @@ public class CustomSlotImpl implements CustomSlot {
 
         public VanillaSlot(IInventory vanillaContainer, int vanillaSlot, int x, int y){
             super(vanillaContainer == null ? EMPTY_CONTAINER : vanillaContainer, vanillaSlot, x, y);
+        }
+
+        public CustomSlot getCustomSlot(){
+            return CustomSlotImpl.this;
         }
 
         @Override
