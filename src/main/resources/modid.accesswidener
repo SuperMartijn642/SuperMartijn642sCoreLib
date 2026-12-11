@@ -30,6 +30,7 @@ accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties
 accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties explosionResistance F
 accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties friction F
 accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties hasCollision Z
+accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties id Lnet/minecraft/resources/ResourceKey;
 accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties ignitedByLava Z
 accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties instrument Lnet/minecraft/world/level/block/state/properties/NoteBlockInstrument;
 accessible field net/minecraft/world/level/block/state/BlockBehaviour$Properties isAir Z
@@ -100,6 +101,8 @@ accessible field net/minecraft/world/item/Item components Lnet/minecraft/core/co
 extendable method net/minecraft/world/item/Item getDescriptionId ()Ljava/lang/String;
 mutable field net/minecraft/world/item/Item components Lnet/minecraft/core/component/DataComponentMap;
 mutable field net/minecraft/world/item/Item descriptionId Ljava/lang/String;
+# Item$Properties
+accessible field net/minecraft/world/item/Item$Properties id Lnet/minecraft/resources/ResourceKey;
 # ItemTransform$Deserializer
 accessible field net/minecraft/client/renderer/block/model/ItemTransform$Deserializer DEFAULT_ROTATION Lorg/joml/Vector3f; # DEFAULT_ROTATION
 accessible field net/minecraft/client/renderer/block/model/ItemTransform$Deserializer DEFAULT_TRANSLATION Lorg/joml/Vector3f; # DEFAULT_TRANSLATION
