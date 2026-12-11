@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -36,6 +37,7 @@ public class RegistrationHandler {
      * Contains one registration helper per modid
      */
     private static final Map<String,RegistrationHandler> REGISTRATION_HELPER_MAP = new HashMap<>();
+    private static final ThreadLocal<Identifier> CURRENT_IDENTIFIER = new ThreadLocal<>();
     private static boolean hasBeenRegistered = false;
 
     @ApiStatus.Internal
@@ -62,6 +64,15 @@ public class RegistrationHandler {
         }
 
         return REGISTRATION_HELPER_MAP.computeIfAbsent(modid, RegistrationHandler::new);
+    }
+
+    /**
+     * Gets the identifier of the entry whose supplier is currently being called.
+     * @return the identifier of the entry being created, or {@code null} if no entry is being created
+     */
+    @ApiStatus.Internal
+    public static @Nullable Identifier getCurrentIdentifier(){
+        return CURRENT_IDENTIFIER.get();
     }
 
     private final String modid;
@@ -463,7 +474,13 @@ public class RegistrationHandler {
     private <T> void registerEntries(Registries.Registry<T> registry){
         Map<Identifier,Supplier<?>> entries = this.entryMap.get(registry);
         for(Map.Entry<Identifier,Supplier<?>> entry : entries.entrySet()){
-            T object = (T)entry.getValue().get();
+            T object;
+            CURRENT_IDENTIFIER.set(entry.getKey());
+            try{
+                object = (T)entry.getValue().get();
+            }finally{
+                CURRENT_IDENTIFIER.remove();
+            }
             registry.register(entry.getKey(), object);
         }
     }
