@@ -1,6 +1,7 @@
 package com.supermartijn642.core.item;
 
 import com.supermartijn642.core.CoreLib;
+import com.supermartijn642.core.registry.RegistrationHandler;
 import com.supermartijn642.core.registry.Registries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,13 +41,29 @@ public class BaseBlockItem extends BlockItem {
     private boolean resolvedRegistryDependencies;
 
     public BaseBlockItem(Block block, Properties properties){
-        super(block, removeDescriptionAndModelFromProperties(properties));
+        this(block, properties, null);
+    }
+
+    /**
+     * Use this constructor when the item is not created from a {@link RegistrationHandler} supplier.
+     * @param identifier the identifier the item will be registered under
+     */
+    public BaseBlockItem(Block block, Properties properties, ResourceLocation identifier){
+        super(block, removeDescriptionAndModelFromProperties(properties, identifier));
         this.properties = null;
         this.queueForCreativeGroups();
     }
 
     public BaseBlockItem(Block block, ItemProperties properties){
-        super(block, removeDescriptionAndModelFromProperties(properties.toUnderlying()));
+        this(block, properties, null);
+    }
+
+    /**
+     * Use this constructor when the item is not created from a {@link RegistrationHandler} supplier.
+     * @param identifier the identifier the item will be registered under
+     */
+    public BaseBlockItem(Block block, ItemProperties properties, ResourceLocation identifier){
+        super(block, removeDescriptionAndModelFromProperties(properties.toUnderlying(), identifier));
         this.properties = properties;
         this.queueForCreativeGroups();
     }
@@ -56,9 +73,16 @@ public class BaseBlockItem extends BlockItem {
             this.properties.groups.forEach(group -> CoreLib.addItemToCreativeGroup(group, this));
     }
 
-    private static Properties removeDescriptionAndModelFromProperties(Properties properties){
-        return properties.overrideDescription("")
-            .setId(ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, ResourceLocation.fromNamespaceAndPath("supermartijn642corelib", "dummy")));
+    private static Properties removeDescriptionAndModelFromProperties(Properties properties, @Nullable ResourceLocation identifier){
+        if(identifier != null)
+            properties.setId(ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, identifier));
+        else if(properties.id == null){
+            identifier = RegistrationHandler.getCurrentIdentifier();
+            if(identifier == null)
+                identifier = ResourceLocation.fromNamespaceAndPath("supermartijn642corelib", "dummy");
+            properties.setId(ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, identifier));
+        }
+        return properties.overrideDescription("");
     }
 
     @ApiStatus.Internal
