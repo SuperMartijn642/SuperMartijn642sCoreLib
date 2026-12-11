@@ -21,17 +21,39 @@ import java.util.OptionalDouble;
  */
 public class RenderUtils {
 
+    static final RenderPipeline LINES_PIPELINE = RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+        .withLocation(ResourceLocation.fromNamespaceAndPath("supermartijn642corelib", "lines"))
+        .withBlend(BlendFunction.TRANSLUCENT)
+        .withCull(false)
+        .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+        .build();
+    static final RenderPipeline LINES_NO_DEPTH_PIPELINE = RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+        .withLocation(ResourceLocation.fromNamespaceAndPath("supermartijn642corelib", "lines_no_depth"))
+        .withBlend(BlendFunction.TRANSLUCENT)
+        .withCull(false)
+        .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+        .build();
+    static final RenderPipeline QUADS_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+        .withLocation(ResourceLocation.fromNamespaceAndPath("supermartijn642corelib", "quads"))
+        .withBlend(BlendFunction.TRANSLUCENT)
+        .withCull(false)
+        .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+        .withDepthWrite(false)
+        .build();
+    static final RenderPipeline QUADS_NO_DEPTH_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+        .withLocation(ResourceLocation.fromNamespaceAndPath("supermartijn642corelib", "quads_no_depth"))
+        .withBlend(BlendFunction.TRANSLUCENT)
+        .withCull(false)
+        .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+        .withDepthWrite(false)
+        .build();
+
     private static final RenderType LINES = RenderType.create(
         "supermartijn642corelib:lines",
         128,
         true,
         true,
-        RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
-            .withLocation(ResourceLocation.fromNamespaceAndPath("supermartijn642corelib", "lines"))
-            .withBlend(BlendFunction.TRANSLUCENT)
-            .withCull(false)
-            .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
-            .build(),
+        LINES_PIPELINE,
         RenderType.CompositeState.builder()
             .setLineState(new RenderStateShard.LineStateShard(OptionalDouble.of(1)))
             .setLayeringState(RenderStateShard.VIEW_OFFSET_Z_LAYERING)
@@ -42,12 +64,7 @@ public class RenderUtils {
         128,
         true,
         true,
-        RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
-            .withLocation(ResourceLocation.fromNamespaceAndPath("supermartijn642corelib", "lines_no_depth"))
-            .withBlend(BlendFunction.TRANSLUCENT)
-            .withCull(false)
-            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-            .build(),
+        LINES_NO_DEPTH_PIPELINE,
         RenderType.CompositeState.builder()
             .setLineState(new RenderStateShard.LineStateShard(OptionalDouble.of(1)))
             .setLayeringState(RenderStateShard.VIEW_OFFSET_Z_LAYERING)
@@ -58,13 +75,7 @@ public class RenderUtils {
         256,
         false,
         true,
-        RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-            .withLocation(ResourceLocation.fromNamespaceAndPath("supermartijn642corelib", "quads"))
-            .withBlend(BlendFunction.TRANSLUCENT)
-            .withCull(false)
-            .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
-            .withDepthWrite(false)
-            .build(),
+        QUADS_PIPELINE,
         RenderType.CompositeState.builder().createCompositeState(false)
     );
     private static final RenderType QUADS_NO_DEPTH = RenderType.create(
@@ -72,13 +83,7 @@ public class RenderUtils {
         256,
         false,
         true,
-        RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-            .withLocation(ResourceLocation.fromNamespaceAndPath("supermartijn642corelib", "quads_no_depth"))
-            .withBlend(BlendFunction.TRANSLUCENT)
-            .withCull(false)
-            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-            .withDepthWrite(false)
-            .build(),
+        QUADS_NO_DEPTH_PIPELINE,
         RenderType.CompositeState.builder().createCompositeState(false)
     );
 
