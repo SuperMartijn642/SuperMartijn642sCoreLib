@@ -1,6 +1,7 @@
 package com.supermartijn642.core.block;
 
 import com.supermartijn642.core.CoreLib;
+import com.supermartijn642.core.registry.RegistrationHandler;
 import com.supermartijn642.core.registry.Registries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -32,6 +33,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
@@ -50,8 +52,8 @@ public class BaseBlock extends Block {
     private final DependantName<Block,Optional<ResourceKey<LootTable>>> vanillaDrops;
     private boolean resolvedDrops, resolvedRegistryDependencies;
 
-    private BaseBlock(boolean saveTileData, Properties properties, BlockProperties blockProperties){
-        super(removeDescriptionAndDropsFromProperties(properties));
+    private BaseBlock(boolean saveTileData, Properties properties, BlockProperties blockProperties, ResourceLocation identifier){
+        super(removeDescriptionAndDropsFromProperties(properties, identifier));
         this.saveTileData = saveTileData;
         this.properties = blockProperties;
         this.vanillaDrops = LAST_REMOVED_DROPS.get();
@@ -59,16 +61,40 @@ public class BaseBlock extends Block {
     }
 
     public BaseBlock(boolean saveTileData, Properties properties){
-        this(saveTileData, properties, null);
+        this(saveTileData, properties, null, null);
+    }
+
+    /**
+     * Use this constructor when the block is not created from a {@link RegistrationHandler} supplier.
+     * @param identifier the identifier the block will be registered under
+     */
+    public BaseBlock(boolean saveTileData, Properties properties, ResourceLocation identifier){
+        this(saveTileData, properties, null, identifier);
     }
 
     public BaseBlock(boolean saveTileData, BlockProperties properties){
-        this(saveTileData, properties.toUnderlying(), properties);
+        this(saveTileData, properties.toUnderlying(), properties, null);
     }
 
-    private static Properties removeDescriptionAndDropsFromProperties(Properties properties){
+    /**
+     * Use this constructor when the block is not created from a {@link RegistrationHandler} supplier.
+     * @param identifier the identifier the block will be registered under
+     */
+    public BaseBlock(boolean saveTileData, BlockProperties properties, ResourceLocation identifier){
+        this(saveTileData, properties.toUnderlying(), properties, identifier);
+    }
+
+    private static Properties removeDescriptionAndDropsFromProperties(Properties properties, @Nullable ResourceLocation identifier){
         LAST_REMOVED_DROPS.set(properties.drops);
-        return properties.overrideDescription("").noLootTable().setId(ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("supermartijn642corelib", "dummy")));
+        if(identifier != null)
+            properties.setId(ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, identifier));
+        else if(properties.id == null){
+            identifier = RegistrationHandler.getCurrentIdentifier();
+            if(identifier == null)
+                identifier = ResourceLocation.fromNamespaceAndPath("supermartijn642corelib", "dummy");
+            properties.setId(ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK, identifier));
+        }
+        return properties.overrideDescription("").noLootTable();
     }
 
     @ApiStatus.Internal
