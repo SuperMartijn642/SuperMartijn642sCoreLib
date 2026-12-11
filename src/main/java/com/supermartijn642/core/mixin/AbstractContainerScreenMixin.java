@@ -1,6 +1,7 @@
 package com.supermartijn642.core.mixin;
 
 import com.supermartijn642.core.gui.CustomSlot;
+import com.supermartijn642.core.gui.CustomSlotImpl;
 import net.minecraft.client.gui.screen.inventory.ContainerScreen;
 import net.minecraft.inventory.container.Slot;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,8 +22,8 @@ public class AbstractContainerScreenMixin {
         cancellable = true
     )
     private void isHovering(Slot slot, double mouseX, double mouseY, CallbackInfoReturnable<Boolean> ci){
-        if(slot instanceof CustomSlot){
-            CustomSlot customSlot = (CustomSlot)slot;
+        CustomSlot customSlot = CustomSlotImpl.fromSlot(slot);
+        if(customSlot != null){
             ci.setReturnValue(this.isHovering(
                 slot.x, slot.y,
                 customSlot.getWidth() - 2, customSlot.getHeight() - 2,
