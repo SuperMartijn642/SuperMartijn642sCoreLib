@@ -10,6 +10,7 @@ import com.supermartijn642.core.generator.standard.CoreLibAccessWidenerGenerator
 import com.supermartijn642.core.generator.standard.CoreLibLanguageGenerator;
 import com.supermartijn642.core.generator.standard.CoreLibMiningTagGenerator;
 import com.supermartijn642.core.registry.*;
+import com.supermartijn642.core.render.IrisCompat;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.api.ModInitializer;
@@ -103,6 +104,10 @@ public class CoreLib implements ModInitializer {
 
         // Apply model overwrites through Fabric API's model loading hooks
         ModelLoadingPlugin.register(ClientRegistrationHandler::registerModelOverwritesInternal);
+
+        // Give the render utils pipelines shader pack programs when Iris is installed
+        if(CommonUtils.isModLoaded("iris"))
+            IrisCompat.assignPipelines();
     }
 
     /**

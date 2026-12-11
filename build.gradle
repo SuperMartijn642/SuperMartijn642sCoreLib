@@ -16,4 +16,7 @@ dependencies {
 
     // Architectury
     modCompileOnly "curse.maven:architectury-api-419699:${architectury_file}"
+
+    // Iris
+    modCompileOnly "curse.maven:irisshaders-455508:${iris_file}"
 }
