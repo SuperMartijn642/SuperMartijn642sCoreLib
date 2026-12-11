@@ -18,47 +18,48 @@ import org.joml.Matrix4f;
  */
 public class RenderUtils {
 
+    static final RenderPipeline LINES_PIPELINE = RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+        .withLocation("pipeline/lines_translucent")
+        .withLocation(Identifier.fromNamespaceAndPath("supermartijn642corelib", "lines"))
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withCull(false)
+        .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true))
+        .build();
+    static final RenderPipeline LINES_NO_DEPTH_PIPELINE = RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+        .withLocation("pipeline/lines_translucent")
+        .withLocation(Identifier.fromNamespaceAndPath("supermartijn642corelib", "lines_no_depth"))
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withCull(false)
+        .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true))
+        .build();
+    static final RenderPipeline QUADS_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+        .withLocation(Identifier.fromNamespaceAndPath("supermartijn642corelib", "quads"))
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withCull(false)
+        .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+        .build();
+    static final RenderPipeline QUADS_NO_DEPTH_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
+        .withLocation(Identifier.fromNamespaceAndPath("supermartijn642corelib", "quads_no_depth"))
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+        .withCull(false)
+        .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+        .build();
+
     private static final RenderType LINES = RenderType.create(
         "supermartijn642corelib:lines",
-        RenderSetup.builder(RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
-            .withLocation("pipeline/lines_translucent")
-            .withLocation(Identifier.fromNamespaceAndPath("supermartijn642corelib", "lines"))
-            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withCull(false)
-            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true))
-            .build()
-        ).setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup()
+        RenderSetup.builder(LINES_PIPELINE).setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup()
     );
     private static final RenderType LINES_NO_DEPTH = RenderType.create(
         "supermartijn642corelib:lines_no_depth",
-        RenderSetup.builder(RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
-            .withLocation("pipeline/lines_translucent")
-            .withLocation(Identifier.fromNamespaceAndPath("supermartijn642corelib", "lines_no_depth"))
-            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withCull(false)
-            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true))
-            .build()
-        ).setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup()
+        RenderSetup.builder(LINES_NO_DEPTH_PIPELINE).setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup()
     );
     private static final RenderType QUADS = RenderType.create(
         "supermartijn642corelib:quads",
-        RenderSetup.builder(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-            .withLocation(Identifier.fromNamespaceAndPath("supermartijn642corelib", "quads"))
-            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withCull(false)
-            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-            .build()
-        ).createRenderSetup()
+        RenderSetup.builder(QUADS_PIPELINE).createRenderSetup()
     );
     private static final RenderType QUADS_NO_DEPTH = RenderType.create(
         "supermartijn642corelib:quads_no_depth",
-        RenderSetup.builder(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-            .withLocation(Identifier.fromNamespaceAndPath("supermartijn642corelib", "quads_no_depth"))
-            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withCull(false)
-            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
-            .build()
-        ).createRenderSetup()
+        RenderSetup.builder(QUADS_NO_DEPTH_PIPELINE).createRenderSetup()
     );
 
     /**
