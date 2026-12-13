@@ -1,3 +1,6 @@
+### SuperMartijn642's Core Lib 1.1.28
+- Fixed custom slots in `WidgetContainerScreen` ignoring their size and display settings
+
 ### SuperMartijn642's Core Lib 1.1.27
 - Fixed block entities getting reset when their block's state changes
 - Fixed crash on dedicated server when teleporting entities with `Teleporter`
