@@ -1,3 +1,8 @@
+### SuperMartijn642's Core Lib 1.1.28
+- Added `BaseBlock`, `BaseItem` and `BaseBlockItem` constructors which take the registry identifier
+- `BaseBlock`, `BaseItem` and `BaseBlockItem` now put their registry id in their properties rather than a dummy id
+- Fixed outlines from `RenderUtils` not showing with Iris shader packs
+
 ### SuperMartijn642's Core Lib 1.1.27.1
 - Fixed model overwrites not being applied with ModernFix's dynamic resources
 - Fixed crash on startup with Meteor Client
