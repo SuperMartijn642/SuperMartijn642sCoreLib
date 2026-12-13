@@ -1,3 +1,6 @@
+### SuperMartijn642's Core Lib 1.1.28
+- Fixed custom slots in `WidgetContainerScreen` ignoring their size and display settings
+
 ### SuperMartijn642's Core Lib 1.1.27.1
 - Fixed model overwrites not being applied with ModernFix's dynamic resources
 
