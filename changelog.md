@@ -1,3 +1,6 @@
+### SuperMartijn642's Core Lib 1.1.28
+- Fixed custom slots in `WidgetContainerScreen` ignoring their size and display settings
+
 ### SuperMartijn642's Core Lib 1.1.27
 - Fixed `Teleporter#includeMount` not leaving other passengers of the mount behind
 - Fixed `Teleporter` not applying target yaw to non-player entities in the same dimension
