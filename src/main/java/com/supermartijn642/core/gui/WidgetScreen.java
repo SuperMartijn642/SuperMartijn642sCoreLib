@@ -73,13 +73,13 @@ public class WidgetScreen<T extends Widget> extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks){
-        super.extractBackground(guiGraphics, mouseX, mouseY, partialTicks);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics){
+        super.extractBackground(guiGraphics);
 
-        this.widgetRenderContext.update(guiGraphics, partialTicks, this.font, this.minecraft, this.width, this.height);
+        this.widgetRenderContext.update(guiGraphics, guiGraphics.partialTicks(), this.font, this.minecraft, this.width, this.height);
         int offsetX = this.getWidgetX(), offsetY = this.getWidgetY();
-        mouseX -= offsetX;
-        mouseY -= offsetY;
+        int mouseX = guiGraphics.mouseX() - offsetX;
+        int mouseY = guiGraphics.mouseY() - offsetY;
 
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(offsetX, offsetY);
@@ -101,12 +101,12 @@ public class WidgetScreen<T extends Widget> extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks){
-        this.widgetRenderContext.update(guiGraphics, partialTicks, this.font, this.minecraft, this.width, this.height);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics){
+        this.widgetRenderContext.update(guiGraphics, guiGraphics.partialTicks(), this.font, this.minecraft, this.width, this.height);
 
         int offsetX = this.getWidgetX(), offsetY = this.getWidgetY();
-        mouseX -= offsetX;
-        mouseY -= offsetY;
+        int mouseX = guiGraphics.mouseX() - offsetX;
+        int mouseY = guiGraphics.mouseY() - offsetY;
 
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(offsetX, offsetY);

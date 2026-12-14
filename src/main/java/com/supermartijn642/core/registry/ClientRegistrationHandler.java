@@ -8,6 +8,7 @@ import com.supermartijn642.core.util.Holder;
 import com.supermartijn642.core.util.Pair;
 import com.supermartijn642.core.util.TriFunction;
 import net.minecraft.client.color.block.BlockColors;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
@@ -17,12 +18,14 @@ import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.item.ItemModel;
-import net.minecraft.client.renderer.item.ItemModels;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
-import net.minecraft.client.renderer.special.SpecialModelRenderers;
+import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
@@ -35,9 +38,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterPictureInPictureRendererEvent;
 import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.RegisterEvent;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.*;
@@ -120,7 +124,11 @@ public class ClientRegistrationHandler {
 
     private final Map<Identifier,Set<Identifier>> textureAtlasSprites = new HashMap<>();
 
+    private final List<Pair<Identifier,MapCodec<? extends SpecialModelRenderer.Unbaked<?>>>> specialModelRenderers = new ArrayList<>();
+
     private final List<Pair<Supplier<MenuType<?>>,TriFunction<AbstractContainerMenu,Inventory,Component,Screen>>> containerScreens = new ArrayList<>();
+
+    private final List<Pair<Identifier,MapCodec<? extends ItemModel.Unbaked>>> itemModelTypes = new ArrayList<>();
 
     private final List<Supplier<PictureInPictureRenderer<?>>> pictureInPictureRenderers = new ArrayList<>();
 
@@ -129,7 +137,8 @@ public class ClientRegistrationHandler {
 
     private ClientRegistrationHandler(String modid){
         this.modid = modid;
-        EntityRenderersEvent.RegisterRenderers.BUS.addListener(this::handleRegisterRenderersEvent);
+        //noinspection removal
+        RegisterEvent.getBus(FMLJavaModLoadingContext.get().getModBusGroup()).addListener(this::handleRegisterEvent);
         RegisterPictureInPictureRendererEvent.BUS.addListener(this::handleRegisterPictureInPictureRenderersEvent);
     }
 
@@ -316,7 +325,7 @@ public class ClientRegistrationHandler {
      * Registers the given special model renderer.
      */
     public void registerSpecialModelRenderer(String identifier, MapCodec<? extends SpecialModelRenderer.Unbaked<?>> codec){
-        SpecialModelRenderers.ID_MAPPER.put(Identifier.fromNamespaceAndPath(this.modid, identifier), codec);
+        this.specialModelRenderers.add(Pair.of(Identifier.fromNamespaceAndPath(this.modid, identifier), codec));
     }
 
     /**
@@ -383,17 +392,32 @@ public class ClientRegistrationHandler {
     }
 
     public void registerItemModelType(String identifier, MapCodec<? extends ItemModel.Unbaked> codec){
-        ItemModels.ID_MAPPER.put(Identifier.fromNamespaceAndPath(this.modid, identifier), codec);
+        this.itemModelTypes.add(Pair.of(Identifier.fromNamespaceAndPath(this.modid, identifier), codec));
     }
 
     public void registerPictureInPictureRenderer(Supplier<PictureInPictureRenderer<?>> renderer){
         this.pictureInPictureRenderers.add(renderer);
     }
 
-    private void handleRegisterRenderersEvent(EntityRenderersEvent.RegisterRenderers e){
+    /**
+     * Client registries are only writable during their {@link RegisterEvent}, they are frozen afterwards
+     */
+    private void handleRegisterEvent(RegisterEvent e){
+        if(e.getRegistryKey().equals(BuiltInClientRegistries.ENTITY_RENDERER.key()))
+            this.registerEntityRenderers();
+        else if(e.getRegistryKey().equals(BuiltInClientRegistries.BLOCK_ENTITY_RENDERER.key()))
+            this.registerBlockEntityRenderers();
+        else if(e.getRegistryKey().equals(BuiltInClientRegistries.MENU_SCREEN.key()))
+            this.registerContainerScreens();
+        else if(e.getRegistryKey().equals(BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE.key()))
+            this.specialModelRenderers.forEach(p -> Registry.register(BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, p.left(), p.right()));
+        else if(e.getRegistryKey().equals(BuiltInClientRegistries.ITEM_MODEL_TYPE.key()))
+            this.itemModelTypes.forEach(p -> Registry.register(BuiltInClientRegistries.ITEM_MODEL_TYPE, p.left(), p.right()));
+    }
+
+    private void registerEntityRenderers(){
         this.passedRegisterRenderers = true;
 
-        // Entity renderers
         Set<EntityType<?>> entityTypes = new HashSet<>();
         for(Pair<Supplier<EntityType<?>>,Function<EntityRendererProvider.Context,EntityRenderer<?,?>>> entry : this.entityRenderers){
             EntityType<?> entityType = entry.left().get();
@@ -404,10 +428,13 @@ public class ClientRegistrationHandler {
 
             entityTypes.add(entityType);
             // noinspection unchecked,rawtypes
-            e.registerEntityRenderer((EntityType)entityType, (EntityRendererProvider)entry.right()::apply);
+            EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, (EntityType)entityType, (EntityRendererProvider)entry.right()::apply);
         }
+    }
 
-        // Entity renderers
+    private void registerBlockEntityRenderers(){
+        this.passedRegisterRenderers = true;
+
         Set<BlockEntityType<?>> blockEntityTypes = new HashSet<>();
         for(Pair<Supplier<BlockEntityType<?>>,Function<BlockEntityRendererProvider.Context,BlockEntityRenderer<?,?>>> entry : this.blockEntityRenderers){
             BlockEntityType<?> blockEntityType = entry.left().get();
@@ -417,11 +444,14 @@ public class ClientRegistrationHandler {
                 throw new RuntimeException("Duplicate block entity renderer for block entity type '" + Registries.BLOCK_ENTITY_TYPES.getIdentifier(blockEntityType) + "'!");
 
             blockEntityTypes.add(blockEntityType);
-            // noinspection unchecked,rawtypes
-            e.registerBlockEntityRenderer((BlockEntityType)blockEntityType, (BlockEntityRendererProvider)entry.right()::apply);
+            //noinspection unchecked,rawtypes,NullableProblems
+            BlockEntityRenderers.register((WritableRegistry)BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, (BlockEntityType)blockEntityType, (BlockEntityRendererProvider)entry.right()::apply);
         }
+    }
 
-        // Container Screens
+    private void registerContainerScreens(){
+        this.passedRegisterRenderers = true;
+
         Set<MenuType<?>> menuTypes = new HashSet<>();
         for(Pair<Supplier<MenuType<?>>,TriFunction<AbstractContainerMenu,Inventory,Component,Screen>> entry : this.containerScreens){
             MenuType<?> menuType = entry.left().get();
@@ -431,8 +461,8 @@ public class ClientRegistrationHandler {
                 throw new RuntimeException("Duplicate container screen for menu type '" + Registries.MENU_TYPES.getIdentifier(menuType) + "'!");
 
             menuTypes.add(menuType);
-            //noinspection unchecked,rawtypes,NullableProblems
-            MenuScreens.register((MenuType)menuType, (MenuScreens.ScreenConstructor)entry.right()::apply);
+            //noinspection rawtypes,unchecked
+            MenuScreens.register((WritableRegistry)BuiltInClientRegistries.MENU_SCREEN, (MenuType)menuType, (MenuScreens.ScreenConstructor)entry.right()::apply);
         }
     }
 

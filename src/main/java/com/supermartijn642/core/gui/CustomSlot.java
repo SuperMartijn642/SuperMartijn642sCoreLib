@@ -1,5 +1,6 @@
 package com.supermartijn642.core.gui;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -51,6 +52,11 @@ public interface CustomSlot {
     boolean showHighlight();
 
     ItemStack getItem();
+
+    /**
+     * The group this slot belongs to in the screen, or {@code null} to group it by its section as in vanilla.
+     */
+    CustomSlotGroup getGroup();
 
     interface Builder {
 
@@ -131,6 +137,18 @@ public interface CustomSlot {
         Builder showItem(boolean showItem);
 
         Builder showHighlight(boolean showHighlight);
+
+        /**
+         * Puts the slot in the given group for keyboard inventory control and narration. All slots given the same group
+         * instance form one group. Without a group, the slot is grouped by its section as in vanilla.
+         */
+        Builder group(CustomSlotGroup group);
+
+        /**
+         * The name narration reads for this slot, for example 'Fuel'. Without a name, narration reads the name of the
+         * slot's group.
+         */
+        Builder narrationName(Component narrationName);
 
         CustomSlot build();
     }

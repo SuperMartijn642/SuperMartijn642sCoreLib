@@ -17,26 +17,19 @@ public class GameDataMixin {
 
     private static RegisterEvent registerEvent;
 
-    @ModifyVariable(method = "postRegisterEvents()V", at = @At("STORE"), ordinal = 0, remap = false)
+    @ModifyVariable(method = "postRegisterEvents(Lnet/minecraft/core/Registry;Ljava/util/Set;Ljava/util/List;)V", at = @At("STORE"), ordinal = 0, remap = false)
     private static RegisterEvent modifyRegisterEvent(RegisterEvent registerEvent){
         GameDataMixin.registerEvent = registerEvent;
         return registerEvent;
     }
 
     @Inject(
-        method = "postRegisterEvents()V",
-        at = {
-            @At(
-                value = "INVOKE",
-                target = "Lnet/minecraftforge/registries/ObjectHolderRegistry;applyObjectHolders(Ljava/util/function/Predicate;)V",
-                shift = At.Shift.AFTER
-            ),
-            @At(
-                value = "INVOKE",
-                target = "Lnet/minecraftforge/registries/ObjectHolderRegistry;applyObjectHolders(Lnet/minecraft/resources/Identifier;)V",
-                shift = At.Shift.AFTER
-            )
-        },
+        method = "postRegisterEvents(Lnet/minecraft/core/Registry;Ljava/util/Set;Ljava/util/List;)V",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraftforge/registries/ObjectHolderRegistry;applyObjectHolders(Lnet/minecraft/resources/Identifier;)V",
+            shift = At.Shift.AFTER
+        ),
         remap = false,
         require = 1
     )

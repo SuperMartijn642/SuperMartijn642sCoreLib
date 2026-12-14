@@ -1,9 +1,9 @@
 package com.supermartijn642.core.gui;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.cursor.CursorType;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.supermartijn642.core.ClientUtils;
@@ -11,21 +11,21 @@ import com.supermartijn642.core.extensions.GuiGraphicsExtractorExtension;
 import com.supermartijn642.core.util.playerprofile.PlayerProfileCache;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.screens.inventory.tooltip.BelowOrAboveWidgetTooltipPositioner;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.TrackingItemStackRenderState;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.renderer.state.gui.GuiItemRenderState;
 import net.minecraft.client.renderer.state.gui.GuiTextRenderState;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.client.resources.metadata.gui.GuiMetadataSection;
 import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
 import net.minecraft.locale.Language;
@@ -46,6 +46,7 @@ import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fStack;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -68,6 +69,12 @@ public final class GuiGraphicsHelper {
     public static final Identifier BUTTON_HIGHLIGHTED_SPRITE = Identifier.fromNamespaceAndPath("supermartijn642corelib", "gui/button_highlighted");
     public static final Identifier BUTTON_DISABLED_SPRITE = Identifier.fromNamespaceAndPath("supermartijn642corelib", "gui/button_disabled");
     public static final Identifier SLOT_SPRITE = Identifier.fromNamespaceAndPath("supermartijn642corelib", "gui/slot");
+
+    private static final Map<RenderPipeline,GuiPipeline> GUI_PIPELINES = new ConcurrentHashMap<>();
+
+    private static GuiPipeline toGuiPipeline(RenderPipeline renderPipeline){
+        return GUI_PIPELINES.computeIfAbsent(renderPipeline, pipeline -> GuiPipeline.of(() -> pipeline));
+    }
 
     private final GuiGraphicsExtractor guiGraphics;
     private TextProperties textProperties;
@@ -229,8 +236,8 @@ public final class GuiGraphicsHelper {
     }
 
     public void submitTexture(Identifier texture, float x, float y, float width, float height, Consumer<TextureProperties> properties){
-        AbstractTexture t = this.guiGraphics.minecraft.getTextureManager().getTexture(texture);
-        this.submitTexture(t.getTextureView(), t.getSampler(), x, y, width, height, properties);
+        TextureHandle t = this.guiGraphics.minecraft.getTextureManager().getTexture(texture);
+        this.submitTexture(t.textureView(), t.sampler(), x, y, width, height, properties);
     }
 
     public void submitTexture(Identifier texture, float x, float y, float width, float height){
@@ -332,7 +339,7 @@ public final class GuiGraphicsHelper {
         if(this.rectangleProperties.border != -1){
             int border = this.rectangleProperties.border;
             int color = this.rectangleProperties.beginColor;
-            RenderPipeline renderPipeline = this.rectangleProperties.renderPipeline;
+            GuiPipeline renderPipeline = this.rectangleProperties.renderPipeline;
             // Top
             this.guiGraphics.fill(renderPipeline, (int)x, (int)y, (int)(x + width), (int)y + border, color);
             // Bottom
@@ -382,7 +389,7 @@ public final class GuiGraphicsHelper {
             (int)x, (int)y,
             this.tooltipProperties.positioner,
             this.tooltipProperties.frame,
-            this.tooltipProperties.extraSpaceAfterFirstLine
+            this.tooltipProperties.extraSpaceAfterFirstLine ? 1 : 0
         );
     }
 
@@ -417,7 +424,7 @@ public final class GuiGraphicsHelper {
         boolean extraSpaceAfterFirstLine = this.tooltipProperties.extraSpaceAfterFirstLine;
         this.guiGraphics.deferredTooltip = () -> {
             this.guiGraphics.pose().pushMatrix().set(matrix);
-            this.guiGraphics.tooltip(font, components, (int)x, (int)y, positioner, frame, extraSpaceAfterFirstLine);
+            this.guiGraphics.tooltip(font, components, (int)x, (int)y, positioner, frame, extraSpaceAfterFirstLine ? 1 : 0);
             this.guiGraphics.pose().popMatrix();
         };
     }
@@ -629,7 +636,7 @@ public final class GuiGraphicsHelper {
     }
 
     public static final class TextureProperties {
-        private RenderPipeline renderPipeline;
+        private GuiPipeline renderPipeline;
         private float u, v, w, h;
         private int color;
         private boolean centerHorizontally, centerVertically;
@@ -646,13 +653,17 @@ public final class GuiGraphicsHelper {
             this.centerVertically(false);
         }
 
-        public TextureProperties renderPipeline(RenderPipeline renderPipeline){
+        public TextureProperties renderPipeline(GuiPipeline renderPipeline){
             this.renderPipeline = renderPipeline;
             return this;
         }
 
+        public TextureProperties renderPipeline(RenderPipeline renderPipeline){
+            return this.renderPipeline(toGuiPipeline(renderPipeline));
+        }
+
         public TextureProperties defaultPipeline(){
-            return this.renderPipeline(RenderPipelines.GUI_TEXTURED);
+            return this.renderPipeline(GuiPipeline.TEXTURED);
         }
 
         public TextureProperties uv(float u, float v, float width, float height){
@@ -709,7 +720,7 @@ public final class GuiGraphicsHelper {
     }
 
     public static final class RectangleProperties {
-        private RenderPipeline renderPipeline;
+        private GuiPipeline renderPipeline;
         private int beginColor, endColor;
         private boolean centerHorizontally, centerVertically;
         private int border;
@@ -726,13 +737,17 @@ public final class GuiGraphicsHelper {
             this.border = -1;
         }
 
-        public RectangleProperties renderPipeline(RenderPipeline renderPipeline){
+        public RectangleProperties renderPipeline(GuiPipeline renderPipeline){
             this.renderPipeline = renderPipeline;
             return this;
         }
 
+        public RectangleProperties renderPipeline(RenderPipeline renderPipeline){
+            return this.renderPipeline(toGuiPipeline(renderPipeline));
+        }
+
         public RectangleProperties defaultPipeline(){
-            return this.renderPipeline(RenderPipelines.GUI);
+            return this.renderPipeline(GuiPipeline.DEFAULT);
         }
 
         public RectangleProperties color(int beginColor, int endColor){

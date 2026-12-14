@@ -65,6 +65,6 @@ public abstract class AbstractButtonWidget extends BaseWidget {
      * Plays the default Minecraft button sound.
      */
     public static void playClickSound(){
-        ClientUtils.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        ClientUtils.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
     }
 }
