@@ -256,8 +256,11 @@ public class CustomSlotImpl implements CustomSlot {
         }
 
         @Override
-        public Optional<ItemStack> tryRemove(int amount, int ignored, Player player){
+        public Optional<ItemStack> tryRemove(int amount, int maxAmount, Player player){
             if(!this.mayPickup(player))
+                return Optional.empty();
+            amount = Math.min(amount, maxAmount);
+            if(amount <= 0)
                 return Optional.empty();
             ItemStack original = CustomSlotImpl.this.getter.get();
             ItemStack extracted = CustomSlotImpl.this.extractor.apply(amount);
@@ -435,7 +438,7 @@ public class CustomSlotImpl implements CustomSlot {
                 ResourceHandler<ItemResource> handler = handlerSupplier.get();
                 //noinspection deprecation
                 TransactionContext currentOpenedTransaction = Transaction.getCurrentOpenedTransaction();
-                Transaction transaction = currentOpenedTransaction == null ? Transaction.openRoot() : Transaction.open(currentOpenedTransaction);
+                Transaction transaction = Transaction.open(currentOpenedTransaction);
                 try(transaction){
                     int inserted = handler.insert(index, ItemResource.of(stack), stack.getCount(), transaction);
                     if(inserted < 0)
@@ -450,7 +453,7 @@ public class CustomSlotImpl implements CustomSlot {
                 ResourceHandler<ItemResource> handler = handlerSupplier.get();
                 //noinspection deprecation
                 TransactionContext currentOpenedTransaction = Transaction.getCurrentOpenedTransaction();
-                Transaction transaction = currentOpenedTransaction == null ? Transaction.openRoot() : Transaction.open(currentOpenedTransaction);
+                Transaction transaction = Transaction.open(currentOpenedTransaction);
                 try(transaction){
                     ItemResource resource = handler.getResource(index);
                     if(resource.isEmpty())
