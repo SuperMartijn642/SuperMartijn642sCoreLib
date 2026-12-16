@@ -253,8 +253,11 @@ public class CustomSlotImpl implements CustomSlot {
         }
 
         @Override
-        public Optional<ItemStack> tryRemove(int amount, int ignored, Player player){
+        public Optional<ItemStack> tryRemove(int amount, int maxAmount, Player player){
             if(!this.mayPickup(player))
+                return Optional.empty();
+            amount = Math.min(amount, maxAmount);
+            if(amount <= 0)
                 return Optional.empty();
             ItemStack original = CustomSlotImpl.this.getter.get();
             ItemStack extracted = CustomSlotImpl.this.extractor.apply(amount);
