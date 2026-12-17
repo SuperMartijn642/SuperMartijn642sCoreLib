@@ -1,3 +1,7 @@
+### SuperMartijn642's Core Lib 1.1.28.1
+- Core Library now also works with NeoForge 21.9.16-beta and newer on Minecraft 1.21.9
+- Fixed `CustomSlot` ignoring the room left on the cursor when picking up items
+
 ### SuperMartijn642's Core Lib 1.1.28
 - Added `BaseBlock`, `BaseItem` and `BaseBlockItem` constructors which take the registry identifier
 - `BaseBlock`, `BaseItem` and `BaseBlockItem` now put their registry id in their properties rather than a dummy id
