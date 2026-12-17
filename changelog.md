@@ -1,3 +1,6 @@
+### SuperMartijn642's Core Lib 1.1.28.1
+- Fixed `CustomSlot` ignoring the room left on the cursor when picking up items
+
 ### SuperMartijn642's Core Lib 1.1.28
 - Fixed custom slots in `WidgetContainerScreen` ignoring their size and display settings
 
