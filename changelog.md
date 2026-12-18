@@ -1,3 +1,6 @@
+### SuperMartijn642's Core Lib 1.1.29
+- Added `CustomBlockEntityRenderer#shouldRenderOffScreen` to let renderers draw when their block is out of view
+
 ### SuperMartijn642's Core Lib 1.1.28
 - Fixed custom slots in `WidgetContainerScreen` ignoring their size and display settings
 
