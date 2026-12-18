@@ -16,6 +16,11 @@ public interface CustomBlockEntityRenderer<T extends TileEntity> {
             public void render(T entity, float partialTicks, MatrixStack poseStack, IRenderTypeBuffer bufferSource, int combinedLight, int combinedOverlay){
                 customRenderer.render(entity, partialTicks, poseStack, bufferSource, combinedLight, combinedOverlay);
             }
+
+            @Override
+            public boolean shouldRenderOffScreen(T entity){
+                return customRenderer.shouldRenderOffScreen(entity);
+            }
         };
     }
 
@@ -23,4 +28,13 @@ public interface CustomBlockEntityRenderer<T extends TileEntity> {
      * Renders the given block entity.
      */
     void render(T entity, float partialTicks, MatrixStack poseStack, IRenderTypeBuffer bufferSource, int combinedLight, int combinedOverlay);
+
+    /**
+     * Whether the renderer should also be drawn when the block entity's chunk section is not visible.
+     * @param entity the block entity being rendered
+     * @return whether the renderer should be drawn off screen
+     */
+    default boolean shouldRenderOffScreen(T entity){
+        return false;
+    }
 }
