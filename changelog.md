@@ -1,3 +1,7 @@
+### SuperMartijn642's Core Lib 1.1.29
+- Added `CustomBlockEntityRenderer#shouldRenderOffScreen` to let renderers draw when their block is out of view
+- Added `CustomBlockEntityRenderer#getRenderBoundingBox` to set a renderer's render bounds
+
 ### SuperMartijn642's Core Lib 1.1.28.1
 - Fixed `CustomSlot` ignoring the room left on the cursor when picking up items
 
