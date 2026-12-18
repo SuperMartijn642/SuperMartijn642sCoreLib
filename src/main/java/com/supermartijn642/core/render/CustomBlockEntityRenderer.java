@@ -39,6 +39,11 @@ public interface CustomBlockEntityRenderer<T extends BlockEntity, S> {
                 state.setForSubmit(poseStack, cameraRenderState);
                 customRenderer.submit(output, state.getState(), state);
             }
+
+            @Override
+            public boolean shouldRenderOffScreen(){
+                return customRenderer.shouldRenderOffScreen();
+            }
         };
     }
 
@@ -47,6 +52,15 @@ public interface CustomBlockEntityRenderer<T extends BlockEntity, S> {
     void updateState(S state, T entity, UpdateContext context);
 
     void submit(SubmitNodeCollector output, S state, RenderContext context);
+
+    /**
+     * Whether the renderer should also be drawn when the block entity's chunk section is not visible.
+     * This value is only read once, when the block entity is added to the client level, thus it must not depend on the block entity's state.
+     * @return whether the renderer should be drawn off screen
+     */
+    default boolean shouldRenderOffScreen(){
+        return false;
+    }
 
     interface UpdateContext {
         float partialTicks();
