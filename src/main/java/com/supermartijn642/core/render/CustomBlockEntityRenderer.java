@@ -11,11 +11,30 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 public interface CustomBlockEntityRenderer<T extends BlockEntity> {
 
     static <T extends BlockEntity> BlockEntityRenderer<T> of(CustomBlockEntityRenderer<T> customRenderer){
-        return customRenderer::render;
+        return new BlockEntityRenderer<T>() {
+            @Override
+            public void render(T entity, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int combinedLight, int combinedOverlay){
+                customRenderer.render(entity, partialTicks, poseStack, bufferSource, combinedLight, combinedOverlay);
+            }
+
+            @Override
+            public boolean shouldRenderOffScreen(T entity){
+                return customRenderer.shouldRenderOffScreen(entity);
+            }
+        };
     }
 
     /**
      * Renders the given block entity.
      */
     void render(T entity, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int combinedLight, int combinedOverlay);
+
+    /**
+     * Whether the renderer should also be drawn when the block entity's chunk section is not visible.
+     * @param entity the block entity being rendered
+     * @return whether the renderer should be drawn off screen
+     */
+    default boolean shouldRenderOffScreen(T entity){
+        return false;
+    }
 }
