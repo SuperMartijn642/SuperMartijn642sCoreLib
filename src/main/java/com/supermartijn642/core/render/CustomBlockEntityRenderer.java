@@ -19,6 +19,11 @@ public interface CustomBlockEntityRenderer<T extends TileEntity> {
                 customRenderer.render(entity, partialTicks, combinedOverlay, alpha);
                 GlStateManager.popMatrix();
             }
+
+            @Override
+            public boolean isGlobalRenderer(T entity){
+                return customRenderer.shouldRenderOffScreen(entity);
+            }
         };
     }
 
@@ -26,4 +31,13 @@ public interface CustomBlockEntityRenderer<T extends TileEntity> {
      * Renders the given block entity.
      */
     void render(T entity, float partialTicks, int combinedOverlay, float alpha);
+
+    /**
+     * Whether the renderer should also be drawn when the block entity is not in view.
+     * @param entity the block entity being rendered
+     * @return whether the renderer should be drawn off screen
+     */
+    default boolean shouldRenderOffScreen(T entity){
+        return false;
+    }
 }
