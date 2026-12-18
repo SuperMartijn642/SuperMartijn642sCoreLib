@@ -19,6 +19,11 @@ public interface CustomBlockEntityRenderer<T extends TileEntity> {
                 customRenderer.render(entity, partialTicks, combinedOverlay);
                 GlStateManager.popMatrix();
             }
+
+            @Override
+            public boolean shouldRenderOffScreen(T entity){
+                return customRenderer.shouldRenderOffScreen(entity);
+            }
         };
     }
 
@@ -26,4 +31,13 @@ public interface CustomBlockEntityRenderer<T extends TileEntity> {
      * Renders the given block entity.
      */
     void render(T entity, float partialTicks, int combinedOverlay);
+
+    /**
+     * Whether the renderer should also be drawn when the block entity's chunk section is not visible.
+     * @param entity the block entity being rendered
+     * @return whether the renderer should be drawn off screen
+     */
+    default boolean shouldRenderOffScreen(T entity){
+        return false;
+    }
 }
