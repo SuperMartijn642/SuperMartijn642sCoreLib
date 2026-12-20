@@ -4,7 +4,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.inventory.MenuType;
-import net.neoforged.neoforge.network.IContainerFactory;
+import net.neoforged.neoforge.network.ExtendedMenuSupplier;
 
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
@@ -27,7 +27,7 @@ public final class BaseContainerType<T extends BaseContainer> extends MenuType<T
     private final BiFunction<Player,FriendlyByteBuf,T> containerDeserializer;
 
     private BaseContainerType(BiConsumer<T,FriendlyByteBuf> containerSerializer, BiFunction<Player,FriendlyByteBuf,T> containerDeserializer){
-        super((IContainerFactory<T>)(id, inventory, data) -> {
+        super((ExtendedMenuSupplier<T>)(id, inventory, data) -> {
             T container = containerDeserializer.apply(inventory.player, data);
             container.setContainerId(id);
             return container;

@@ -3,6 +3,7 @@ package com.supermartijn642.core;
 import com.supermartijn642.core.gui.BaseContainer;
 import com.supermartijn642.core.gui.BaseContainerType;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -81,7 +82,6 @@ public class CommonUtils {
             return;
 
         // Open the container
-        //noinspection unchecked,rawtypes
         player.openMenu(new MenuProvider() {
             @Override
             public Component getDisplayName(){
@@ -93,7 +93,13 @@ public class CommonUtils {
                 container.setContainerId(windowId);
                 return container;
             }
-        }, data -> ((BaseContainerType)container.getContainerType()).writeContainer(container, data));
+
+            @Override
+            public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer){
+                //noinspection unchecked,rawtypes
+                ((BaseContainerType)container.getContainerType()).writeContainer(container, buffer);
+            }
+        });
     }
 
     /**

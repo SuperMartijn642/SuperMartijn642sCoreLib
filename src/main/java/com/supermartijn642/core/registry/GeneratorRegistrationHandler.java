@@ -127,12 +127,13 @@ public class GeneratorRegistrationHandler {
         this.hasEventBeenFired = true;
 
         // Resolve and add all the generators and providers
+        DataGenerator.PackGenerator packGenerator = dataGenerator.getVanillaPack(true);
         this.generatorsAndProviders
             .stream()
             .map(either -> either.mapLeft(generator -> generator.apply(cache)))
             .map(either -> either.mapLeft(ResourceGenerator::createDataProvider))
             .map(either -> either.mapRight(provider -> provider.apply(dataGenerator)))
             .map(either -> either.leftOrElseGet(either::right))
-            .forEach(provider -> dataGenerator.addProvider(true, provider));
+            .forEach(provider -> packGenerator.addProvider(output -> provider));
     }
 }
