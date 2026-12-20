@@ -1,3 +1,6 @@
+### SuperMartijn642's Core Lib 1.1.29.1
+- Fixed crash with NeoForge 26.4.0.2-beta and newer
+
 ### SuperMartijn642's Core Lib 1.1.29
 - Added `CustomBlockEntityRenderer#shouldRenderOffScreen` to let renderers draw when their block is out of view
 - Added `CustomBlockEntityRenderer#getRenderBoundingBox` to set a renderer's render bounds
