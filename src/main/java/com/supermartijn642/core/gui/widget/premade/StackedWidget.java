@@ -1,5 +1,6 @@
 package com.supermartijn642.core.gui.widget.premade;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.supermartijn642.core.gui.CursorType;
 import com.supermartijn642.core.gui.ScreenUtils;
 import com.supermartijn642.core.gui.widget.Widget;
@@ -154,8 +155,11 @@ public final class StackedWidget implements Widget {
             widget.renderOverlay(context, -100, -100);
             widget.renderTooltips(context, -100, -100);
         }
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
         ScreenUtils.bindTexture(Screen.INWORLD_MENU_BACKGROUND);
         ScreenUtils.drawTexture(context.poseStack(), -context.windowWidgetXOffset(), -context.windowWidgetYOffset(), context.windowWidth(), context.windowHeight());
+        RenderSystem.disableBlend();
         this.topWidget().renderBackground(context, mouseX, mouseY);
     }
 
