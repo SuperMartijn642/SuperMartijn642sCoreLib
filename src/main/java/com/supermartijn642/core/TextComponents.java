@@ -8,6 +8,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.text.*;
 import net.minecraft.world.DimensionType;
 import net.minecraft.world.World;
+import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidStack;
 
@@ -136,25 +137,43 @@ public class TextComponents {
     }
 
     /**
+     * Converts the name of the dimension with the given id to a capitalized
+     * name and creates a new {@link TextComponentBuilder} around it. Uses the
+     * id itself if there is no dimension registered for the given id.
+     */
+    public static TextComponentBuilder dimension(int dimensionId){
+        if(!DimensionManager.isDimensionRegistered(dimensionId))
+            return number(dimensionId);
+        String dimensionName = DimensionManager.getProviderType(dimensionId).getName();
+        return dimensionName.isEmpty() ? number(dimensionId) : formatDimensionName(dimensionName);
+    }
+
+    /**
      * Converts the dimension registry name to a capitalized name and creates a
      * new {@link TextComponentBuilder} around it.
+     * @deprecated Use {@link #dimension(int)} or {@link #dimension(World)} instead. The id of a dimension type may differ from the dimension's id and multiple dimensions may use the same type.
      */
+    @Deprecated
     public static TextComponentBuilder dimension(DimensionType dimension){
-        String dimensionName = dimension.getName();
+        return formatDimensionName(dimension.getName());
+    }
+
+    /**
+     * Converts the dimension registry name to a capitalized name and creates a
+     * new {@link TextComponentBuilder} around it. Uses the dimension's id if
+     * the dimension is not registered.
+     */
+    public static TextComponentBuilder dimension(World world){
+        return dimension(world.provider.getDimension());
+    }
+
+    private static TextComponentBuilder formatDimensionName(String dimensionName){
         dimensionName = dimensionName.substring(Math.min(dimensionName.length() - 1, Math.max(0, dimensionName.indexOf('/') + 1))).toLowerCase();
         dimensionName = dimensionName.substring(0, 1).toUpperCase() + dimensionName.substring(1);
         for(int i = 0; i < dimensionName.length() - 1; i++)
             if(dimensionName.charAt(i) == '_' && Character.isAlphabetic(dimensionName.charAt(i + 1)))
                 dimensionName = dimensionName.substring(0, i) + ' ' + (i + 2 < dimensionName.length() ? dimensionName.substring(i + 1, i + 2).toUpperCase() + dimensionName.substring(i + 2) : dimensionName.substring(i + 1).toUpperCase());
         return string(dimensionName);
-    }
-
-    /**
-     * Converts the dimension registry name to a capitalized name and creates a
-     * new {@link TextComponentBuilder} around it.
-     */
-    public static TextComponentBuilder dimension(World world){
-        return dimension(world.provider.getDimensionType());
     }
 
     public static class TextComponentBuilder {
