@@ -9,9 +9,10 @@ import org.spongepowered.asm.launch.platform.MixinContainer;
 import org.spongepowered.asm.launch.platform.MixinPlatformManager;
 import org.spongepowered.asm.launch.platform.container.ContainerHandleURI;
 import org.spongepowered.asm.launch.platform.container.IContainerHandle;
-import org.spongepowered.asm.mixin.Mixins;
+import zone.rong.mixinbooter.IEarlyMixinLoader;
 
 import java.lang.reflect.Field;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +23,7 @@ import java.util.stream.Collectors;
  */
 @IFMLLoadingPlugin.MCVersion("1.12.2")
 @IFMLLoadingPlugin.Name("SuperMartijn642's Core Lib Plugin")
-public class CoreModPlugin implements IFMLLoadingPlugin {
+public class CoreModPlugin implements IFMLLoadingPlugin, IEarlyMixinLoader {
 
     static {
         // For some reason this class gets flagged by 'Ikarus' malware scanner
@@ -33,13 +34,12 @@ public class CoreModPlugin implements IFMLLoadingPlugin {
     }
 
     public CoreModPlugin() throws NoSuchFieldException, IllegalAccessException{
-        // Initialize mixin
-        MixinBootstrap.init();
-        Mixins.addConfiguration("supermartijn642corelib.mixins.json");
-
         // Fix mod not being loaded when used as a dependency in dev environment with ForgeGradle 3+
         // Just remove the deobfuscated dependencies which were added
         if(FMLLaunchHandler.isDeobfuscatedEnvironment()){
+            // Mixin must be started before MixinBootstrap#getPlatform can be used
+            MixinBootstrap.init();
+
             // Get the field for all mixin containers
             Field containersField = MixinPlatformManager.class.getDeclaredField("containers");
             containersField.setAccessible(true);
@@ -88,5 +88,10 @@ public class CoreModPlugin implements IFMLLoadingPlugin {
     @Override
     public String getAccessTransformerClass(){
         return "com/supermartijn642/core/coremod/CoreLibAccessTransformer";
+    }
+
+    @Override
+    public List<String> getMixinConfigs(){
+        return Collections.singletonList("supermartijn642corelib.mixins.json");
     }
 }
