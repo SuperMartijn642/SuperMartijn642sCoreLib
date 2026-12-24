@@ -126,7 +126,7 @@ public abstract class ModelGenerator extends ResourceGenerator {
                 }
                 // Shade
                 if(!element.shading)
-                    elementJson.addProperty("shade", false);
+                    elementJson.addProperty("shade_direction_override", "up");
                 // Faces
                 if(!element.faces.isEmpty()){
                     JsonObject facesJson = new JsonObject();
