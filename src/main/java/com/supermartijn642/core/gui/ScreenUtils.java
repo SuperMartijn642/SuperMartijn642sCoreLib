@@ -278,6 +278,15 @@ public class ScreenUtils {
         if(components.isEmpty())
             return;
 
+        // Tooltip positioners compare against the screen size, so undo the current translation and use absolute coordinates
+        Vector3f offset = poseStack.last().pose().transformPosition(0, 0, 0, new Vector3f());
+        RenderSystem.getModelViewStack().last().pose().transformPosition(offset);
+        int originX = (int)offset.x, originY = (int)offset.y;
+        x += originX;
+        y += originY;
+        poseStack.pushPose();
+        poseStack.translate(-originX, -originY, 0);
+
         int windowWidth = ClientUtils.getMinecraft().getWindow().getGuiScaledWidth();
         int windowHeight = ClientUtils.getMinecraft().getWindow().getGuiScaledHeight();
 
@@ -298,13 +307,12 @@ public class ScreenUtils {
             tooltipX -= 28 + tooltipWidth;
         }
 
-        if(tooltipY + tooltipHeight + 6 > windowHeight){
-            tooltipY = windowHeight - tooltipHeight - 6;
-        }
-
         if(y - tooltipHeight - 8 < 0){
             tooltipY = y + 8;
         }
+
+        if(tooltipY + tooltipHeight + 6 > windowHeight)
+            tooltipY = windowHeight - tooltipHeight - 6;
 
         poseStack.pushPose();
 
@@ -347,6 +355,7 @@ public class ScreenUtils {
             component.renderImage(ClientUtils.getFontRenderer(), tooltipX, offsetY, poseStack, ClientUtils.getItemRenderer());
             offsetY += component.getHeight() + (index == 0 ? 2 : 0);
         }
+        poseStack.popPose();
     }
 
     /**
