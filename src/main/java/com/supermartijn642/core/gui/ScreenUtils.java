@@ -12,6 +12,7 @@ import net.minecraft.client.gui.AbstractGui;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.IRenderTypeBuffer;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldVertexBufferUploader;
@@ -23,7 +24,9 @@ import net.minecraft.util.math.vector.Vector4f;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.StringTextComponent;
 import org.jetbrains.annotations.Contract;
+import org.lwjgl.opengl.GL11;
 
+import java.nio.FloatBuffer;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -36,6 +39,7 @@ public class ScreenUtils {
 
     private static final ResourceLocation BUTTON_BACKGROUND = new ResourceLocation("supermartijn642corelib", "textures/gui/buttons.png");
     private static final ResourceLocation SCREEN_BACKGROUND = new ResourceLocation("supermartijn642corelib", "textures/gui/background.png");
+    private static final FloatBuffer MODEL_VIEW_BUFFER = GLAllocation.createFloatBuffer(16);
 
     public static final int DEFAULT_TEXT_COLOR = 4210752, ACTIVE_TEXT_COLOR = 14737632, INACTIVE_TEXT_COLOR = 7368816;
 
@@ -282,6 +286,14 @@ public class ScreenUtils {
         int windowWidth = ClientUtils.getMinecraft().getWindow().getGuiScaledWidth();
         int windowHeight = ClientUtils.getMinecraft().getWindow().getGuiScaledHeight();
 
+        // Tooltip positioning compares against the screen size, so undo the current translation and use absolute coordinates
+        Vector4f origin = new Vector4f(0, 0, 0, 1);
+        origin.transform(poseStack.last().pose());
+        GlStateManager._getMatrix(GL11.GL_MODELVIEW_MATRIX, MODEL_VIEW_BUFFER);
+        int offsetX = (int)(origin.x() + MODEL_VIEW_BUFFER.get(12)), offsetY = (int)(origin.y() + MODEL_VIEW_BUFFER.get(13));
+        x += offsetX;
+        y += offsetY;
+
         int tooltipWidth = 0;
         int tooltipHeight = components.size() == 1 ? -2 : 0;
 
@@ -299,15 +311,15 @@ public class ScreenUtils {
             tooltipX -= 28 + tooltipWidth;
         }
 
-        if(tooltipY + tooltipHeight + 6 > windowHeight){
-            tooltipY = windowHeight - tooltipHeight - 6;
-        }
-
         if(y - tooltipHeight - 8 < 0){
             tooltipY = y + 8;
         }
 
+        if(tooltipY + tooltipHeight + 6 > windowHeight)
+            tooltipY = windowHeight - tooltipHeight - 6;
+
         poseStack.pushPose();
+        poseStack.translate(-offsetX, -offsetY, 0);
 
         Tessellator tesselator = Tessellator.getInstance();
         BufferBuilder bufferbuilder = tesselator.getBuilder();
