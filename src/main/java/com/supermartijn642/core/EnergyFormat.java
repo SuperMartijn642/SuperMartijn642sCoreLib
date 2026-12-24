@@ -84,7 +84,8 @@ public class EnergyFormat {
         public String convertEnergy(int energy){
             LanguageManager manager = ClientUtils.getMinecraft().getLanguageManager();
             Locale locale = manager == null || manager.getSelected() == null ? Locale.getDefault() : manager.getJavaLocale();
-            return NumberFormat.getNumberInstance(locale).format(energy);
+            // Minecraft's default font doesn't have non-breaking spaces
+            return NumberFormat.getNumberInstance(locale).format(energy).replace('\u00A0', ' ').replace('\u202F', ' ');
         }
     }
 }
