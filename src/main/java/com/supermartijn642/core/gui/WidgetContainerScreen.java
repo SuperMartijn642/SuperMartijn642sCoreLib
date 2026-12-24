@@ -195,7 +195,14 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
         // Render the widget's foreground
         this.widget.renderForeground(poseStack, offsetMouseX, offsetMouseY);
 
-        this.renderTooltip(poseStack, offsetMouseX, offsetMouseY);
+        RenderSystem.getModelViewStack().popPose();
+        RenderSystem.applyModelViewMatrix();
+
+        this.renderTooltip(poseStack, mouseX, mouseY);
+
+        RenderSystem.getModelViewStack().pushPose();
+        RenderSystem.getModelViewStack().translate(offsetX, offsetY, 0);
+        RenderSystem.applyModelViewMatrix();
 
         MinecraftForge.EVENT_BUS.post(new ContainerScreenEvent.Render.Foreground(this, poseStack, mouseX, mouseY));
 
