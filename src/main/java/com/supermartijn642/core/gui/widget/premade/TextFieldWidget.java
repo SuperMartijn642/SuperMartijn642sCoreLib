@@ -79,8 +79,7 @@ public class TextFieldWidget extends BaseWidget {
         int top = this.y + (this.height - 8) / 2;
         int leftOffset = left;
 
-        if(relativeSelection > s.length())
-            relativeSelection = s.length();
+        relativeSelection = Math.max(0, Math.min(relativeSelection, s.length()));
 
         if(!s.isEmpty()){
             String s1 = cursorInView ? s.substring(0, relativeCursor) : s;
