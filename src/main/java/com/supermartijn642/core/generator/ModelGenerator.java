@@ -111,26 +111,35 @@ public abstract class ModelGenerator extends ResourceGenerator {
             JsonArray elementsJson = new JsonArray();
             // Loop over the individual elements
             for(ElementBuilder element : modelBuilder.elements){
-                JsonObject elementJson = new JsonObject();
-                // From & to
-                elementJson.add("from", createJsonArray(element.from.x(), element.from.y(), element.from.z()));
-                elementJson.add("to", createJsonArray(element.to.x(), element.to.y(), element.to.z()));
-                // Rotation
-                if(element.rotation != null){
-                    JsonObject rotationJson = new JsonObject();
-                    rotationJson.add("origin", createJsonArray(element.rotation.origin.x(), element.rotation.origin.y(), element.rotation.origin.z()));
-                    rotationJson.addProperty("axis", element.rotation.axis.getSerializedName());
-                    rotationJson.addProperty("angle", element.rotation.angle);
-                    rotationJson.addProperty("rescale", element.rotation.rescale);
-                    elementJson.add("rotation", rotationJson);
-                }
-                // Shade
-                if(!element.shading)
-                    elementJson.addProperty("shade", false);
-                // Faces
-                if(!element.faces.isEmpty()){
+                if(element.faces.isEmpty())
+                    throw new RuntimeException("Element in model '" + modelBuilder.identifier + "' has no faces!");
+                // Light emission applies to the entire element, so faces with different emissivity are written as separate elements
+                int[] emissivities = element.faces.values().stream().mapToInt(face -> face.emissivity).distinct().toArray();
+                for(int emissivity : emissivities){
+                    JsonObject elementJson = new JsonObject();
+                    // From & to
+                    elementJson.add("from", createJsonArray(element.from.x(), element.from.y(), element.from.z()));
+                    elementJson.add("to", createJsonArray(element.to.x(), element.to.y(), element.to.z()));
+                    // Rotation
+                    if(element.rotation != null){
+                        JsonObject rotationJson = new JsonObject();
+                        rotationJson.add("origin", createJsonArray(element.rotation.origin.x(), element.rotation.origin.y(), element.rotation.origin.z()));
+                        rotationJson.addProperty("axis", element.rotation.axis.getSerializedName());
+                        rotationJson.addProperty("angle", element.rotation.angle);
+                        rotationJson.addProperty("rescale", element.rotation.rescale);
+                        elementJson.add("rotation", rotationJson);
+                    }
+                    // Shade
+                    if(!element.shading)
+                        elementJson.addProperty("shade", false);
+                    // Light emission
+                    if(emissivity != 0)
+                        elementJson.addProperty("light_emission", emissivity);
+                    // Faces
                     JsonObject facesJson = new JsonObject();
                     for(Map.Entry<Direction,FaceBuilder> entry : element.faces.entrySet()){
+                        if(entry.getValue().emissivity != emissivity)
+                            continue;
                         JsonObject faceJson = new JsonObject();
                         if(entry.getValue().texture == null)
                             throw new RuntimeException("Model '" + modelBuilder.identifier + "' has face without a texture!");
@@ -139,8 +148,6 @@ public abstract class ModelGenerator extends ResourceGenerator {
                             faceJson.add("uv", createJsonArray(entry.getValue().uv));
                         if(entry.getValue().cullface != null)
                             faceJson.addProperty("cullface", entry.getValue().cullface.getSerializedName());
-                        if(entry.getValue().emissivity != 0)
-                            faceJson.addProperty("emissivity", entry.getValue().emissivity);
                         if(entry.getValue().rotation != 0)
                             faceJson.addProperty("rotation", entry.getValue().rotation);
                         if(entry.getValue().tintIndex != -1)
@@ -148,9 +155,8 @@ public abstract class ModelGenerator extends ResourceGenerator {
                         facesJson.add(entry.getKey().getSerializedName(), faceJson);
                     }
                     elementJson.add("faces", facesJson);
-                }else
-                    throw new RuntimeException("Element in model '" + modelBuilder.identifier + "' has no faces!");
-                elementsJson.add(elementJson);
+                    elementsJson.add(elementJson);
+                }
             }
             json.add("elements", elementsJson);
         }
