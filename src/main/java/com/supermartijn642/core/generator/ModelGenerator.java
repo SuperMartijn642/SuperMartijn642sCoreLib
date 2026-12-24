@@ -162,8 +162,12 @@ public abstract class ModelGenerator extends ResourceGenerator {
                             faceJson.add("uv", createJsonArray(entry.getValue().uv));
                         if(entry.getValue().cullface != null)
                             faceJson.addProperty("cullface", entry.getValue().cullface.getSerializedName());
-                        if(entry.getValue().emissivity != 0)
-                            faceJson.addProperty("emissivity", entry.getValue().emissivity);
+                        if(entry.getValue().emissivity != 0){
+                            JsonObject forgeDataJson = new JsonObject();
+                            forgeDataJson.addProperty("block_light", entry.getValue().emissivity);
+                            forgeDataJson.addProperty("sky_light", entry.getValue().emissivity);
+                            faceJson.add("forge_data", forgeDataJson);
+                        }
                         if(entry.getValue().rotation != 0)
                             faceJson.addProperty("rotation", entry.getValue().rotation);
                         if(entry.getValue().tintIndex != -1)
