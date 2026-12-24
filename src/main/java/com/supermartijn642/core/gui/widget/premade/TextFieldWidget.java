@@ -4,6 +4,7 @@ import com.supermartijn642.core.ClientUtils;
 import com.supermartijn642.core.TextComponents;
 import com.supermartijn642.core.gui.ScreenUtils;
 import com.supermartijn642.core.gui.widget.BaseWidget;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.BufferBuilder;
@@ -305,17 +306,17 @@ public class TextFieldWidget extends BaseWidget {
             return false;
 
         boolean shift = GuiScreen.isShiftKeyDown();
-        if(keyCode == 256){
+        if(keyCode == 256)
             this.setSelected(false);
-        }else if(GuiScreen.isKeyComboCtrlA(keyCode)){
+        else if(isKeyCombo(keyCode, 65)){ // a
             this.lineScrollOffset = 0;
             this.cursorPosition = this.text.length();
             this.selectionPos = 0;
-        }else if(GuiScreen.isKeyComboCtrlC(keyCode)){
+        }else if(isKeyCombo(keyCode, 67)){ // c
             GuiScreen.setClipboardString(this.getSelectedText());
-        }else if(GuiScreen.isKeyComboCtrlV(keyCode)){
+        }else if(isKeyCombo(keyCode, 86)){ // v
             this.addTextAtCursor(GuiScreen.getClipboardString());
-        }else if(GuiScreen.isKeyComboCtrlX(keyCode)){
+        }else if(isKeyCombo(keyCode, 88)){ // x
             GuiScreen.setClipboardString(this.getSelectedText());
             this.addTextAtCursor("");
         }else{
@@ -369,10 +370,19 @@ public class TextFieldWidget extends BaseWidget {
         return true;
     }
 
+    private static boolean isKeyCombo(int keyCode, int key){
+        // The checks in GuiScreen expect LWJGL 2 key codes, whilst widgets receive GLFW key codes
+        return keyCode == key && GuiScreen.isCtrlKeyDown() && !GuiScreen.isShiftKeyDown() && !GuiScreen.isAltKeyDown();
+    }
+
     @Override
     public boolean charTyped(char character, boolean hasBeenHandled){
         if(hasBeenHandled || !this.canWrite())
             return false;
+
+        // On macOS, characters may still be typed whilst the command key is held
+        if(Minecraft.IS_RUNNING_ON_MAC && GuiScreen.isCtrlKeyDown())
+            return true;
 
         if(ChatAllowedCharacters.isAllowedCharacter(character))
             this.addTextAtCursor(Character.toString(character));
