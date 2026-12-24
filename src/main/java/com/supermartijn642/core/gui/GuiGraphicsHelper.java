@@ -367,22 +367,28 @@ public final class GuiGraphicsHelper {
         if(this.tooltipContent.content.isEmpty())
             return;
 
+        // Tooltip positioners compare against the screen size, so undo the current translation and use absolute coordinates
+        Matrix3x2fStack pose = this.guiGraphics.pose();
+        int offsetX = (int)pose.m20(), offsetY = (int)pose.m21();
+
         // Resolve the properties
         if(this.tooltipProperties == null)
             this.tooltipProperties = new TooltipProperties();
-        else
-            this.tooltipProperties.clear();
+        this.tooltipProperties.clear(offsetX, offsetY);
         if(properties != null)
             properties.accept(this.tooltipProperties);
 
         // Submit tooltip
+        pose.pushMatrix();
+        pose.translate(-offsetX, -offsetY);
         this.guiGraphics.tooltip(
             this.tooltipProperties.font == null ? ClientUtils.getFontRenderer() : this.tooltipProperties.font,
             List.copyOf(this.tooltipContent.content),
-            (int)x, (int)y,
+            (int)x + offsetX, (int)y + offsetY,
             this.tooltipProperties.positioner,
             this.tooltipProperties.frame
         );
+        pose.popMatrix();
     }
 
     public void submitTooltip(Consumer<TooltipContent> content, float x, float y){
@@ -399,23 +405,27 @@ public final class GuiGraphicsHelper {
         if(this.tooltipContent.content.isEmpty())
             return;
 
+        // Tooltip positioners compare against the screen size, so undo the current translation and use absolute coordinates
+        Matrix3x2f matrix = new Matrix3x2f(this.guiGraphics.pose());
+        int offsetX = (int)matrix.m20(), offsetY = (int)matrix.m21();
+        matrix.translate(-offsetX, -offsetY);
+
         // Resolve the properties
         if(this.tooltipProperties == null)
             this.tooltipProperties = new TooltipProperties();
-        else
-            this.tooltipProperties.clear();
+        this.tooltipProperties.clear(offsetX, offsetY);
         if(properties != null)
             properties.accept(this.tooltipProperties);
 
         // Submit tooltip
-        Matrix3x2f matrix = new Matrix3x2f(this.guiGraphics.pose());
+        int tooltipX = (int)x + offsetX, tooltipY = (int)y + offsetY;
         Font font = this.tooltipProperties.font == null ? ClientUtils.getFontRenderer() : this.tooltipProperties.font;
         List<ClientTooltipComponent> components = List.copyOf(this.tooltipContent.content);
         ClientTooltipPositioner positioner = this.tooltipProperties.positioner;
         Identifier frame = this.tooltipProperties.frame;
         this.guiGraphics.deferredTooltip = () -> {
             this.guiGraphics.pose().pushMatrix().set(matrix);
-            this.guiGraphics.tooltip(font, components, (int)x, (int)y, positioner, frame);
+            this.guiGraphics.tooltip(font, components, tooltipX, tooltipY, positioner, frame);
             this.guiGraphics.pose().popMatrix();
         };
     }
@@ -831,12 +841,14 @@ public final class GuiGraphicsHelper {
         private ClientTooltipPositioner positioner;
         private Font font;
         private Identifier frame;
+        private int offsetX, offsetY;
 
         private TooltipProperties(){
-            this.clear();
         }
 
-        private void clear(){
+        private void clear(int offsetX, int offsetY){
+            this.offsetX = offsetX;
+            this.offsetY = offsetY;
             this.defaultPositioner();
             this.defaultFont();
             this.defaultFrame();
@@ -852,7 +864,7 @@ public final class GuiGraphicsHelper {
         }
 
         public TooltipProperties aboveOrBelow(float x, float y, float width, float height){
-            return this.positioner(new BelowOrAboveWidgetTooltipPositioner(new ScreenRectangle((int)x, (int)y, (int)width, (int)height)));
+            return this.positioner(new BelowOrAboveWidgetTooltipPositioner(new ScreenRectangle((int)x + this.offsetX, (int)y + this.offsetY, (int)width, (int)height)));
         }
 
         public TooltipProperties font(Font font){
