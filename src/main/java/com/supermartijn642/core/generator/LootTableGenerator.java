@@ -26,11 +26,9 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.*;
-import net.minecraft.world.level.storage.loot.functions.EnchantWithLevelsFunction;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunctions;
-import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.world.level.storage.loot.functions.*;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.predicates.AllOfCondition;
 import net.minecraft.world.level.storage.loot.predicates.ExplosionCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.predicates.MatchTool;
@@ -66,12 +64,8 @@ public abstract class LootTableGenerator extends ResourceGenerator {
             if(lootTableBuilder.parameters != LootContextParamSets.ALL_PARAMS)
                 json.add("type", LootContextParamSets.CODEC.encodeStart(ops, lootTableBuilder.parameters).getOrThrow());
             // Functions
-            if(!lootTableBuilder.functions.isEmpty()){
-                JsonArray functionsJson = new JsonArray();
-                for(LootItemFunction function : lootTableBuilder.functions)
-                    functionsJson.add(LootItemFunctions.DIRECT_CODEC.encodeStart(ops, function).getOrThrow());
-                json.add("functions", functionsJson);
-            }
+            if(!lootTableBuilder.functions.isEmpty())
+                json.add("modifier", serializeFunctions(ops, lootTableBuilder.functions));
             // Pools
             if(!lootTableBuilder.pools.isEmpty()){
                 JsonArray poolsJson = new JsonArray();
@@ -88,22 +82,19 @@ public abstract class LootTableGenerator extends ResourceGenerator {
                         poolJson.add("bonus_rolls", ContextFloatProviders.CODEC.encodeStart(ops, pool.bonusRolls).getOrThrow());
                     // Conditions
                     if(!pool.conditions.isEmpty()){
-                        JsonArray conditionsJson = new JsonArray();
+                        List<Holder<LootItemCondition>> conditions = new ArrayList<>();
                         for(Supplier<LootItemCondition> supplier : pool.conditions){
                             LootItemCondition condition = supplier.get();
                             if(condition == null)
                                 throw new RuntimeException("Condition supplier for loot pool '" + pool.name + "' in '" + lootTableBuilder.identifier + "' returned null!");
-                            conditionsJson.add(LootItemCondition.DIRECT_CODEC.encodeStart(ops, condition).getOrThrow());
+                            conditions.add(Holder.direct(condition));
                         }
-                        poolJson.add("conditions", conditionsJson);
+                        LootItemCondition condition = conditions.size() == 1 ? conditions.get(0).value() : AllOfCondition.allOf(HolderSet.direct(conditions));
+                        poolJson.add("condition", LootItemCondition.DIRECT_CODEC.encodeStart(ops, condition).getOrThrow());
                     }
                     // Functions
-                    if(!pool.functions.isEmpty()){
-                        JsonArray functionsJson = new JsonArray();
-                        for(LootItemFunction function : pool.functions)
-                            functionsJson.add(LootItemFunctions.DIRECT_CODEC.encodeStart(ops, function).getOrThrow());
-                        poolJson.add("functions", functionsJson);
-                    }
+                    if(!pool.functions.isEmpty())
+                        poolJson.add("modifier", serializeFunctions(ops, pool.functions));
                     // Entries
                     if(pool.entries.isEmpty())
                         throw new RuntimeException("Loot table '" + lootTableBuilder.identifier + "' has loot pool without any entries!");
@@ -125,6 +116,15 @@ public abstract class LootTableGenerator extends ResourceGenerator {
             Identifier identifier = lootTableBuilder.identifier;
             this.cache.saveJsonResource(ResourceType.DATA, json, identifier.getNamespace(), "loot_table", identifier.getPath());
         }
+    }
+
+    private static JsonElement serializeFunctions(DynamicOps<JsonElement> ops, List<LootItemFunction> functions){
+        if(functions.size() == 1)
+            return LootItemFunctions.DIRECT_CODEC.encodeStart(ops, functions.get(0)).getOrThrow();
+        List<Holder<LootItemFunction>> holders = new ArrayList<>();
+        for(LootItemFunction function : functions)
+            holders.add(Holder.direct(function));
+        return LootItemFunctions.DIRECT_CODEC.encodeStart(ops, SequenceFunction.of(holders)).getOrThrow();
     }
 
     /**
