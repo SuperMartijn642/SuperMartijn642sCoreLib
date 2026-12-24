@@ -22,6 +22,7 @@ import net.minecraft.data.recipes.RecipeBuilder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ItemLike;
+import net.neoforged.neoforge.common.conditions.ConditionalOps;
 import net.neoforged.neoforge.common.conditions.ICondition;
 
 import java.util.*;
@@ -63,7 +64,7 @@ public abstract class AdvancementGenerator extends ResourceGenerator {
                 JsonArray conditionsJson = new JsonArray();
                 for(ICondition condition : advancementBuilder.conditions)
                     conditionsJson.add(ICondition.CODEC.encodeStart(ops, condition).getOrThrow());
-                json.add("conditions", conditionsJson);
+                json.add(ConditionalOps.DEFAULT_CONDITIONS_KEY, conditionsJson);
             }
             // Parent
             if(advancementBuilder.parent != null){
