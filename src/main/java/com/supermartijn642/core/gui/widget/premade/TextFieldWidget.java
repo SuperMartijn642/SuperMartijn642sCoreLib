@@ -86,9 +86,10 @@ public class TextFieldWidget extends BaseWidget {
         if(!s.isEmpty()){
             String s1 = cursorInView ? s.substring(0, relativeCursor) : s;
             if(this.textShadow)
-                leftOffset += fontRenderer.drawShadow(s1, left, top, textColor) + 1;
+                fontRenderer.drawShadow(s1, left, top, textColor);
             else
-                leftOffset += fontRenderer.draw(s1, left, top, textColor) + 1;
+                fontRenderer.draw(s1, left, top, textColor);
+            leftOffset += fontRenderer.width(s1) + 1;
         }
 
         boolean cursorAtEnd = this.cursorPosition < this.text.length();
