@@ -231,7 +231,7 @@ public class TextFieldWidget extends BaseWidget {
         if(left){
             while(index > 0 && this.text.charAt(index - 1) == ' ')
                 index--;
-            while(index > 0 && this.text.charAt(index) != ' ')
+            while(index > 0 && this.text.charAt(index - 1) != ' ')
                 index--;
         }else{
             while(index < this.text.length() && this.text.charAt(index) == ' ')
@@ -418,7 +418,7 @@ public class TextFieldWidget extends BaseWidget {
                     int from = this.cursorPosition > 0 && this.text.charAt(this.cursorPosition - 1) != ' ' ?
                         this.getEndOfWord(this.cursorPosition, true) : this.cursorPosition;
                     int to = this.cursorPosition < this.text.length() && this.text.charAt(this.cursorPosition) != ' ' ?
-                        this.getEndOfWord(this.cursorPosition, true) : this.cursorPosition;
+                        this.getEndOfWord(this.cursorPosition, false) : this.cursorPosition;
                     this.selectionPos = from;
                     this.cursorPosition = to;
                 }else{
