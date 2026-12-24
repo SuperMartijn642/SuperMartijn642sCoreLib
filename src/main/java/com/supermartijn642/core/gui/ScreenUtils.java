@@ -21,6 +21,7 @@ import net.minecraftforge.common.MinecraftForge;
 import org.jetbrains.annotations.Contract;
 import org.lwjgl.opengl.GL11;
 
+import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -34,6 +35,7 @@ public class ScreenUtils {
 
     private static final ResourceLocation BUTTON_BACKGROUND = new ResourceLocation("supermartijn642corelib", "textures/gui/buttons.png");
     private static final ResourceLocation SCREEN_BACKGROUND = new ResourceLocation("supermartijn642corelib", "textures/gui/background.png");
+    private static final FloatBuffer MODEL_VIEW_BUFFER = GLAllocation.createFloatBuffer(16);
 
     public static final int DEFAULT_TEXT_COLOR = 4210752, ACTIVE_TEXT_COLOR = 14737632, INACTIVE_TEXT_COLOR = 7368816;
 
@@ -282,9 +284,28 @@ public class ScreenUtils {
         int screenWidth = ClientUtils.getMinecraft().getWindow().getGuiScaledWidth();
         int screenHeight = ClientUtils.getMinecraft().getWindow().getGuiScaledHeight();
 
+        // Tooltip positioning compares against the screen size, so undo the current translation and use absolute coordinates
+        Vector4f origin = new Vector4f(0, 0, 0, 1);
+        origin.transform(poseStack.last().pose());
+        GlStateManager._getMatrix(GL11.GL_MODELVIEW_MATRIX, MODEL_VIEW_BUFFER);
+        int poseOffsetX = (int)origin.x(), poseOffsetY = (int)origin.y();
+        int modelViewOffsetX = (int)MODEL_VIEW_BUFFER.get(12), modelViewOffsetY = (int)MODEL_VIEW_BUFFER.get(13);
+        int offsetX = poseOffsetX + modelViewOffsetX, offsetY = poseOffsetY + modelViewOffsetY;
+        x += offsetX;
+        y += offsetY;
+
+        // The events don't get the pose stack, so undo each translation on its own matrix before posting them
+        RenderSystem.pushMatrix();
+        RenderSystem.translatef(-modelViewOffsetX, -modelViewOffsetY, 0);
+        poseStack.pushPose();
+        poseStack.translate(-poseOffsetX, -poseOffsetY, 0);
+
         RenderTooltipEvent.Pre event = new RenderTooltipEvent.Pre(ItemStack.EMPTY, components, x, y, screenWidth, screenHeight, -1, fontRenderer);
-        if(MinecraftForge.EVENT_BUS.post(event))
+        if(MinecraftForge.EVENT_BUS.post(event)){
+            poseStack.popPose();
+            RenderSystem.popMatrix();
             return;
+        }
 
         x = event.getX();
         y = event.getY();
@@ -409,6 +430,9 @@ public class ScreenUtils {
 
         RenderSystem.enableDepthTest();
         RenderSystem.enableRescaleNormal();
+
+        poseStack.popPose();
+        RenderSystem.popMatrix();
     }
 
     /**
