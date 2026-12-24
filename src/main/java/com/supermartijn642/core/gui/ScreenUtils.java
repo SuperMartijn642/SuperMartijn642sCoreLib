@@ -295,11 +295,19 @@ public class ScreenUtils {
         if(components.isEmpty())
             return;
 
+        // Tooltip positioners compare against the screen size, so undo the current translation and use absolute coordinates
+        Vector3f offset = poseStack.last().pose().transformPosition(0, 0, 0, new Vector3f());
+        RenderSystem.getModelViewStack().transformPosition(offset);
+        int offsetX = (int)offset.x, offsetY = (int)offset.y;
+
         GUI_GRAPHICS.minecraft = ClientUtils.getMinecraft();
         GUI_GRAPHICS.pose = poseStack;
         GUI_GRAPHICS.bufferSource = getBufferSource();
-        GUI_GRAPHICS.renderTooltipInternal(fontRenderer, components, x, y, DefaultTooltipPositioner.INSTANCE, null);
+        poseStack.pushPose();
+        poseStack.translate(-offsetX, -offsetY, 0);
+        GUI_GRAPHICS.renderTooltipInternal(fontRenderer, components, x + offsetX, y + offsetY, DefaultTooltipPositioner.INSTANCE, null);
         GUI_GRAPHICS.bufferSource.endBatch();
+        poseStack.popPose();
     }
 
     /**
