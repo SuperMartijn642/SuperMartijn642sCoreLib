@@ -187,7 +187,10 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
         // Render the widget's foreground
         this.widget.renderForeground(this.widgetRenderContext, offsetMouseX, offsetMouseY);
 
-        this.renderTooltip(guiGraphics, offsetMouseX, offsetMouseY);
+        guiGraphics.pose().popPose();
+        this.renderTooltip(guiGraphics, mouseX, mouseY);
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate(offsetX, offsetY, 0);
 
         NeoForge.EVENT_BUS.post(new ContainerScreenEvent.Render.Foreground(this, guiGraphics, mouseX, mouseY));
 
