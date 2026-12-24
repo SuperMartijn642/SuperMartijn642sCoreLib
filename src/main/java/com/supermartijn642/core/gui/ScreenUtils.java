@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.util.ResourceLocation;
@@ -17,6 +18,7 @@ import net.minecraftforge.fml.client.config.GuiUtils;
 import org.jetbrains.annotations.Contract;
 import org.lwjgl.opengl.GL11;
 
+import java.nio.FloatBuffer;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +31,7 @@ public class ScreenUtils {
 
     private static final ResourceLocation BUTTON_BACKGROUND = new ResourceLocation("supermartijn642corelib", "textures/gui/buttons.png");
     private static final ResourceLocation SCREEN_BACKGROUND = new ResourceLocation("supermartijn642corelib", "textures/gui/background.png");
+    private static final FloatBuffer MODEL_VIEW_BUFFER = GLAllocation.createFloatBuffer(16);
 
     public static final int DEFAULT_TEXT_COLOR = 4210752, ACTIVE_TEXT_COLOR = 14737632, INACTIVE_TEXT_COLOR = 7368816;
 
@@ -271,7 +274,15 @@ public class ScreenUtils {
 
         int screenWidth = ClientUtils.getMinecraft().window.getGuiScaledWidth();
         int screenHeight = ClientUtils.getMinecraft().window.getGuiScaledHeight();
-        GuiUtils.drawHoveringText(components, x, y, screenWidth, screenHeight, -1, fontRenderer);
+
+        // Tooltip positioning compares against the screen size, so undo the current translation and use absolute coordinates
+        GlStateManager.getMatrix(GL11.GL_MODELVIEW_MATRIX, MODEL_VIEW_BUFFER);
+        int offsetX = (int)MODEL_VIEW_BUFFER.get(12), offsetY = (int)MODEL_VIEW_BUFFER.get(13);
+
+        GlStateManager.pushMatrix();
+        GlStateManager.translated(-offsetX, -offsetY, 0);
+        GuiUtils.drawHoveringText(components, x + offsetX, y + offsetY, screenWidth, screenHeight, -1, fontRenderer);
+        GlStateManager.popMatrix();
     }
 
     /**
