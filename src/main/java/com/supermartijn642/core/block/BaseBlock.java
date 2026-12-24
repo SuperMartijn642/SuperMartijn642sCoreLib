@@ -52,6 +52,8 @@ public class BaseBlock extends Block implements EditableBlockRenderLayer {
     private static final ResourceLocation NEEDS_STONE_TOOL = new ResourceLocation("needs_stone_tool");
 
     private final boolean saveTileData;
+    // When a player harvests a block, the block and its entity are already removed before the drops are determined
+    private final ThreadLocal<TileEntity> harvestedEntity = new ThreadLocal<>();
     private final BlockProperties properties;
     private BlockRenderLayer renderLayer = BlockRenderLayer.SOLID;
 
@@ -122,6 +124,21 @@ public class BaseBlock extends Block implements EditableBlockRenderLayer {
     }
 
     @Override
+    public void harvestBlock(World level, EntityPlayer player, BlockPos pos, IBlockState state, @Nullable TileEntity entity, ItemStack stack){
+        if(!this.saveTileData || entity == null){
+            super.harvestBlock(level, player, pos, state, entity, stack);
+            return;
+        }
+
+        this.harvestedEntity.set(entity);
+        try{
+            super.harvestBlock(level, player, pos, state, entity, stack);
+        }finally{
+            this.harvestedEntity.remove();
+        }
+    }
+
+    @Override
     public void getDrops(NonNullList<ItemStack> drops, IBlockAccess world, BlockPos pos, IBlockState state, int fortune){
         drops.addAll(this.getActualDrops(world, pos, state, fortune, -1));
     }
@@ -133,6 +150,11 @@ public class BaseBlock extends Block implements EditableBlockRenderLayer {
             return drops;
 
         TileEntity entity = world.getTileEntity(pos);
+        if(entity == null){
+            TileEntity harvestedEntity = this.harvestedEntity.get();
+            if(harvestedEntity != null && harvestedEntity.getPos().equals(pos))
+                entity = harvestedEntity;
+        }
         if(!(entity instanceof BaseBlockEntity))
             return drops;
 
