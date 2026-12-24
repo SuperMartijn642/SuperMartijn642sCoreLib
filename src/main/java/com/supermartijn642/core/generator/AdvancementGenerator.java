@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
+import com.supermartijn642.core.data.condition.AndResourceCondition;
 import com.supermartijn642.core.data.condition.ModLoadedResourceCondition;
 import com.supermartijn642.core.data.condition.NotResourceCondition;
 import com.supermartijn642.core.data.condition.ResourceCondition;
@@ -60,10 +61,8 @@ public abstract class AdvancementGenerator extends ResourceGenerator {
             JsonObject json = new JsonObject();
             // Conditions
             if(!advancementBuilder.conditions.isEmpty()){
-                JsonArray conditionsJson = new JsonArray();
-                for(ICondition condition : advancementBuilder.conditions)
-                    conditionsJson.add(ICondition.CODEC.encodeStart(ops, condition).getOrThrow());
-                json.add("conditions", conditionsJson);
+                ICondition condition = advancementBuilder.conditions.size() == 1 ? advancementBuilder.conditions.get(0) : ResourceCondition.createForgeCondition(new AndResourceCondition(advancementBuilder.conditions.toArray(ICondition[]::new)));
+                json.add(ICondition.DEFAULT_FIELD, ICondition.CODEC.encodeStart(ops, condition).getOrThrow());
             }
             // Parent
             if(advancementBuilder.parent != null){
