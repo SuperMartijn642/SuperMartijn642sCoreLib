@@ -145,7 +145,7 @@ public abstract class AdvancementGenerator extends ResourceGenerator {
             if(!advancementBuilder.rewardLootTables.isEmpty()){
                 JsonArray lootTablesJson = new JsonArray();
                 for(Identifier rewardLootTable : advancementBuilder.rewardLootTables){
-                    if(!this.cache.doesResourceExist(ResourceType.DATA, rewardLootTable.getNamespace(), "loot_tables", rewardLootTable.getPath(), ".json"))
+                    if(!this.cache.doesResourceExist(ResourceType.DATA, rewardLootTable.getNamespace(), "loot_table", rewardLootTable.getPath(), ".json"))
                         throw new RuntimeException("Could not find reward loot table '" + rewardLootTable + "' for advancement '" + advancementBuilder.identifier + "'!");
 
                     lootTablesJson.add(rewardLootTable.toString());
