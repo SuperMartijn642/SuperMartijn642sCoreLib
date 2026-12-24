@@ -200,7 +200,7 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
 
         GlStateManager.popMatrix();
 
-        this.renderTooltip(offsetMouseX, offsetMouseY);
+        this.renderTooltip(mouseX, mouseY);
 
         MinecraftForge.EVENT_BUS.post(new GuiContainerEvent.DrawForeground(this, mouseX, mouseY));
 
