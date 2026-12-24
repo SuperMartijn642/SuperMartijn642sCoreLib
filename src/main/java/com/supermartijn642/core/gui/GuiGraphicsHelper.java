@@ -870,6 +870,7 @@ public final class GuiGraphicsHelper {
             this.defaultPositioner();
             this.defaultFont();
             this.defaultFrame();
+            this.extraSpaceAfterFirstLine(true);
         }
 
         public TooltipProperties positioner(ClientTooltipPositioner positioner){
