@@ -282,12 +282,24 @@ public class ScreenUtils {
         if(components.isEmpty())
             return;
 
+        // Tooltip positioners compare against the screen size, so undo the current translation and use absolute coordinates
+        Vector4f origin = new Vector4f(0, 0, 0, 1);
+        origin.transform(poseStack.last().pose());
+        origin.transform(RenderSystem.getModelViewStack().last().pose());
+        int originX = (int)origin.x(), originY = (int)origin.y();
+        x += originX;
+        y += originY;
+
         int windowWidth = ClientUtils.getMinecraft().getWindow().getGuiScaledWidth();
         int windowHeight = ClientUtils.getMinecraft().getWindow().getGuiScaledHeight();
 
+        poseStack.pushPose();
+        poseStack.translate(-originX, -originY, 0);
         RenderTooltipEvent.Pre preEvent = ForgeHooksClient.onRenderTooltipPre(ItemStack.EMPTY, poseStack, x, y, windowWidth, windowHeight, components, fontRenderer, ClientUtils.getFontRenderer());
-        if(preEvent.isCanceled())
+        if(preEvent.isCanceled()){
+            poseStack.popPose();
             return;
+        }
 
         int tooltipWidth = 0;
         int tooltipHeight = components.size() == 1 ? -2 : 0;
@@ -306,13 +318,12 @@ public class ScreenUtils {
             tooltipX -= 28 + tooltipWidth;
         }
 
-        if(tooltipY + tooltipHeight + 6 > windowHeight){
-            tooltipY = windowHeight - tooltipHeight - 6;
-        }
-
         if(y - tooltipHeight - 8 < 0){
             tooltipY = y + 8;
         }
+
+        if(tooltipY + tooltipHeight + 6 > windowHeight)
+            tooltipY = windowHeight - tooltipHeight - 6;
 
         poseStack.pushPose();
         ItemRenderer itemRenderer = ClientUtils.getItemRenderer();
@@ -362,6 +373,7 @@ public class ScreenUtils {
             offsetY += component.getHeight() + (index == 0 ? 2 : 0);
         }
 
+        poseStack.popPose();
         itemRenderer.blitOffset = oldBlitOffset;
     }
 
