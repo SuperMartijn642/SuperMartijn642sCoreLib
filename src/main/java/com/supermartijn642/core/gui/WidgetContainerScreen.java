@@ -185,9 +185,9 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
         // Render the widget's foreground
         this.widget.renderForeground(offsetMouseX, offsetMouseY);
 
-        this.renderHoveredToolTip(offsetMouseX, offsetMouseY);
-
         GlStateManager.popMatrix();
+
+        this.renderHoveredToolTip(mouseX, mouseY);
 
         MinecraftForge.EVENT_BUS.post(new GuiContainerEvent.DrawForeground(this, mouseX, mouseY));
 
