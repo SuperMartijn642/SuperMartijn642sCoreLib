@@ -1025,12 +1025,12 @@ public abstract class ModelGenerator extends ResourceGenerator {
         @Override
         public void generate(){
             for(ModelBuilder modelBuilder : ModelGenerator.this.models.values()){
-                // Add the textures used by the model
-                modelBuilder.textures.values().stream().filter(Either::isRight).map(e -> e.right().texture).forEach(this.blockAtlas()::texture);
+                // Add the textures used by the model, models always use the items atlas for textures in 'item/'
+                modelBuilder.textures.values().stream().filter(Either::isRight).map(e -> e.right().texture).filter(texture -> !texture.getPath().startsWith("item/")).forEach(this.blockAtlas()::texture);
                 // Add the parent model
                 Identifier parent = modelBuilder.parent;
                 if(parent != null && !ModelGenerator.this.models.containsKey(parent) && this.cache.getExistingResource(ResourceType.ASSET, parent.getNamespace(), "models", parent.getPath(), ".json").isPresent())
-                    this.blockAtlas().texturesFromModel(modelBuilder.parent);
+                    this.blockAtlas().texturesFromModelWithoutItemTextures(modelBuilder.parent);
             }
         }
     }
