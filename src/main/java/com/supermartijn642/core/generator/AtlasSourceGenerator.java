@@ -30,6 +30,8 @@ public abstract class AtlasSourceGenerator extends ResourceGenerator {
     public void save(){
         for(Map.Entry<Identifier,AtlasBuilder> atlas : this.builders.entrySet()){
             Set<Identifier> textures = this.gatherTextures(atlas.getValue());
+            if(textures.isEmpty())
+                continue;
 
             // Save the object to the cache
             Identifier identifier = atlas.getKey();
@@ -41,30 +43,36 @@ public abstract class AtlasSourceGenerator extends ResourceGenerator {
         // Add the regular textures
         Set<Identifier> textures = new HashSet<>(builder.textures);
 
+        // Add the textures from the models
+        this.gatherModelTextures(builder.models, false, textures);
+        this.gatherModelTextures(builder.modelsWithoutItemTextures, true, textures);
+        return textures;
+    }
+
+    private void gatherModelTextures(List<Pair<Identifier,Boolean>> models, boolean skipItemTextures, Set<Identifier> textures){
         // Gather all parent models
         Set<Identifier> parents = new HashSet<>();
-        for(Pair<Identifier,Boolean> model : builder.models){
-            Identifier parent = this.readModelData(model.left(), true, textures);
+        for(Pair<Identifier,Boolean> model : models){
+            Identifier parent = this.readModelData(model.left(), true, skipItemTextures, textures);
             if(parent != null && model.right())
                 parents.add(parent);
         }
 
         // Keep track of which models have already been processed
         Set<Identifier> done = new HashSet<>();
-        builder.models.forEach(pair -> done.add(pair.left()));
+        models.forEach(pair -> done.add(pair.left()));
         // Add the textures from the parent models
         while(!parents.isEmpty()){
             Identifier model = parents.iterator().next();
             parents.remove(model);
             done.add(model);
-            Identifier parent = this.readModelData(model, false, textures);
+            Identifier parent = this.readModelData(model, false, skipItemTextures, textures);
             if(parent != null && !done.contains(parent))
                 parents.add(parent);
         }
-        return textures;
     }
 
-    private Identifier readModelData(Identifier model, boolean forced, Set<Identifier> textures){
+    private Identifier readModelData(Identifier model, boolean forced, boolean skipItemTextures, Set<Identifier> textures){
         // Try to read the file
         Optional<InputStream> optional = this.cache.getExistingResource(ResourceType.ASSET, model.getNamespace(), "models", model.getPath(), ".json");
         if(optional.isEmpty()){
@@ -86,8 +94,11 @@ public abstract class AtlasSourceGenerator extends ResourceGenerator {
                 for(Map.Entry<String,JsonElement> texture : json.getAsJsonObject("textures").entrySet()){
                     if(texture.getValue().isJsonPrimitive() && texture.getValue().getAsJsonPrimitive().isString()){
                         String identifier = texture.getValue().getAsString();
-                        if(RegistryUtil.isValidIdentifier(identifier))
-                            textures.add(Identifier.parse(identifier));
+                        if(RegistryUtil.isValidIdentifier(identifier)){
+                            Identifier location = Identifier.parse(identifier);
+                            if(!skipItemTextures || !location.getPath().startsWith("item/"))
+                                textures.add(location);
+                        }
                     }
                 }
             }
@@ -149,6 +160,7 @@ public abstract class AtlasSourceGenerator extends ResourceGenerator {
         private final Identifier identifier;
         private final Set<Identifier> textures = new HashSet<>();
         private final List<Pair<Identifier,Boolean>> models = new ArrayList<>();
+        private final List<Pair<Identifier,Boolean>> modelsWithoutItemTextures = new ArrayList<>();
 
         private AtlasBuilder(String modid, Identifier identifier){
             this.modid = modid;
@@ -236,6 +248,12 @@ public abstract class AtlasSourceGenerator extends ResourceGenerator {
          */
         public AtlasBuilder texturesFromModel(String path){
             return this.texturesFromModel(path, true);
+        }
+
+        // Used by the model generator to skip textures in 'item/' for the given model and its parents
+        AtlasBuilder texturesFromModelWithoutItemTextures(Identifier model){
+            this.modelsWithoutItemTextures.add(Pair.of(model, true));
+            return this;
         }
     }
 }
