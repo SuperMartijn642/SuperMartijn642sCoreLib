@@ -1,3 +1,10 @@
+### SuperMartijn642's Core Lib 1.1.30
+- Fixed load conditions from `AdvancementGenerator` being ignored
+- Fixed crash in `TextFieldWidget` when selection starts left of the visible text
+- Fixed `ModelGenerator$FaceBuilder#emissivity` not having any effect
+- Fixed tooltips in `WidgetScreen` and `WidgetContainerScreen` running off the edge of the screen
+- Fixed energy amounts showing a box instead of a space in some languages
+
 ### SuperMartijn642's Core Lib 1.1.29
 - Added `CustomBlockEntityRenderer#shouldRenderOffScreen` to let renderers draw when their block is out of view
 - Added `CustomBlockEntityRenderer#getRenderBoundingBox` to set a renderer's render bounds
