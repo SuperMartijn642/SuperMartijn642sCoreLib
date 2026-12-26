@@ -1,3 +1,13 @@
+### SuperMartijn642's Core Lib 1.1.30
+- Added `TextComponents#dimension(int)`
+- Deprecated `TextComponents#dimension(DimensionType)`
+- Fixed crash on startup with MixinBooter 10.7 and older
+- Fixed `BaseBlock` not saving block entity data to the dropped item when mined in survival
+- Fixed select all, copy, paste, and cut shortcuts not working in `TextFieldWidget`
+- Fixed crash in `TextFieldWidget` when selection starts left of the visible text
+- Fixed tooltips in `WidgetScreen` and `WidgetContainerScreen` running off the edge of the screen
+- Fixed energy amounts showing a box instead of a space in some languages
+
 ### SuperMartijn642's Core Lib 1.1.29
 - Added `CustomBlockEntityRenderer#shouldRenderOffScreen` to let renderers draw when their block is out of view
 
