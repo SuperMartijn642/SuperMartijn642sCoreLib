@@ -53,7 +53,7 @@ public class BlockProperties {
         if(LootTables.EMPTY.equals(vanilla.drops))
             properties.noLootTable = true;
         else
-            properties.lootTable(vanilla.drops);
+            properties.lootTableSupplier = vanilla.drops != null ? () -> vanilla.drops : ((BlockPropertiesAccessor)vanilla).getLootTableSupplier();
         return properties;
     }
 
@@ -67,12 +67,6 @@ public class BlockProperties {
         properties.isRedstoneConductor = block::isRedstoneConductor;
         //noinspection deprecation
         properties.isSuffocating = block::isSuffocating;
-        if(properties.lootTableSupplier != null){
-            ResourceLocation lootTable = properties.lootTableSupplier.get();
-            ResourceLocation registryName = block.getRegistryName();
-            if(registryName != null && !lootTable.getNamespace().equals(block.getRegistryName().getNamespace()) && !lootTable.getPath().equals("block/" + block.getRegistryName().getPath()))
-                properties.lootTable(lootTable);
-        }
         return properties;
     }
 
