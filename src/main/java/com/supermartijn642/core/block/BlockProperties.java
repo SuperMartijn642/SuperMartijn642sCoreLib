@@ -51,7 +51,7 @@ public class BlockProperties {
         if(LootTables.EMPTY.equals(vanilla.drops))
             properties.noLootTable = true;
         else
-            properties.lootTable(vanilla.drops);
+            properties.lootTableSupplier = vanilla.drops != null ? () -> vanilla.drops : ((BlockPropertiesAccessor)vanilla).getLootTableSupplier();
         return properties;
     }
 
