@@ -1,3 +1,8 @@
+### SuperMartijn642's Core Lib 1.1.30
+- Fixed crash in `TextFieldWidget` when selection starts left of the visible text
+- Fixed tooltips in `WidgetScreen` and `WidgetContainerScreen` running off the edge of the screen
+- Fixed energy amounts showing a box instead of a space in some languages
+
 ### SuperMartijn642's Core Lib 1.1.29
 - Added `CustomBlockEntityRenderer#shouldRenderOffScreen` to let renderers draw when their block is out of view
 
