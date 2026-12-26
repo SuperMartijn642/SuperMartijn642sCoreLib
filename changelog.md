@@ -1,3 +1,14 @@
+### SuperMartijn642's Core Lib 1.1.30
+- Fixed `AdvancementGenerator` not finding reward loot tables
+- Fixed load conditions from `AdvancementGenerator` being ignored
+- Fixed crash in `TextFieldWidget` when selection starts left of the visible text
+- Fixed `FaceBuilder#emissivity` not having any effect in generated models
+- Fixed crash in `TextFieldWidget` when moving, deleting, or selecting by word at the end of the text
+- Fixed double-clicking a word in `TextFieldWidget` not selecting it
+- Fixed `TextFieldWidget` getting stuck on spaces when moving or deleting to the left by word
+- Fixed tooltips in `WidgetScreen` and `WidgetContainerScreen` running off the edge of the screen
+- Fixed energy amounts showing a box instead of a space in some languages
+
 ### SuperMartijn642's Core Lib 1.1.29
 - Added `CustomBlockEntityRenderer#shouldRenderOffScreen` to let renderers draw when their block is out of view
 
