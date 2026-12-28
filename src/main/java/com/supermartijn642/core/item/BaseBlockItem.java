@@ -37,12 +37,8 @@ public class BaseBlockItem extends ItemBlock {
         super(block);
         this.properties = properties;
         this.groups = properties.groups.toArray(new CreativeTabs[0]);
-        if(this.groups.length > 0)
-            this.setCreativeTab(this.groups[0]);
         this.setMaxStackSize(properties.maxStackSize);
         this.setMaxDamage(properties.durability);
-        if(!properties.groups.isEmpty())
-            this.setCreativeTab(properties.groups.iterator().next());
         this.setContainerItem(properties.craftingRemainingItem);
     }
 
@@ -133,6 +129,12 @@ public class BaseBlockItem extends ItemBlock {
     @Override
     public CreativeTabs[] getCreativeTabs(){
         return this.groups;
+    }
+
+    @Override
+    protected boolean isInCreativeTab(CreativeTabs tab){
+        // ItemBlock takes its creative tab from the block, so the search tab has to be checked here
+        return (tab == CreativeTabs.SEARCH && this.groups.length > 0) || super.isInCreativeTab(tab);
     }
 
     @Override
