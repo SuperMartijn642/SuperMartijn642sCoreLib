@@ -1,3 +1,7 @@
+### SuperMartijn642's Core Lib 1.1.30.1
+- Fixed crash in `BlockProperties#copy` for blocks with a default loot table
+- Fixed `BlockProperties#fromVanilla` not keeping default loot tables
+
 ### SuperMartijn642's Core Lib 1.1.30
 - Fixed cursor and text behind it being drawn at the start of `TextFieldWidget`
 - Fixed crash in `TextFieldWidget` when selection starts left of the visible text
