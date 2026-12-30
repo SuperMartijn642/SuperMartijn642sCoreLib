@@ -1,3 +1,6 @@
+### SuperMartijn642's Core Lib 1.1.30.1
+- Fixed crash on startup with Forge 67.0.6 and newer
+
 ### SuperMartijn642's Core Lib 1.1.30
 - Fixed conditions and functions from `LootTableGenerator` being ignored in generated loot tables
 - Fixed `AdvancementGenerator` not finding reward loot tables
