@@ -9,7 +9,6 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.RegisterEvent;
 
 import java.util.ArrayList;
@@ -111,8 +110,7 @@ public final class CreativeItemGroup extends CreativeModeTab {
         this.background = Identifier.withDefaultNamespace("textures/gui/container/creative_inventory/tab_items.png");
         this.displayItemsGenerator = (flags, output) -> this.applyFiller(output::accept);
 
-        //noinspection removal
-        RegisterEvent.getBus(FMLJavaModLoadingContext.get().getModBusGroup()).addListener(event -> {
+        RegisterEvent.getBus(RegistryUtil.getModBusGroup(modid)).addListener(event -> {
             if(event.getRegistryKey() == Registries.CREATIVE_MODE_TAB)
                 event.register(Registries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath(modid, identifier), () -> this);
         });

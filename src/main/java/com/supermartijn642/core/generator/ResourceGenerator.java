@@ -7,7 +7,6 @@ import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraftforge.fml.ModContainer;
 import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.forgespi.language.IModInfo;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -36,19 +35,15 @@ public abstract class ResourceGenerator {
     public ResourceGenerator(String modid, ResourceCache cache){
         if(!RegistryUtil.isValidNamespace(modid))
             throw new IllegalArgumentException("Modid '" + modid + "' must only contain characters [a-z0-9_.-]!");
-        //noinspection removal
-        String activeMod = ModLoadingContext.get().getActiveNamespace();
-        if(activeMod != null && !activeMod.equals("minecraft") && !activeMod.equals("forge")){
-            if(!activeMod.equals(modid))
-                //noinspection removal
-                CoreLib.LOGGER.warn("Mod '" + ModLoadingContext.get().getContainer().getModInfo().getDisplayName() + "' is creating a resource generator with different modid '" + modid + "'!");
-        }else if(modid.equals("minecraft") || modid.equals("forge"))
+        Optional<? extends ModContainer> modContainer = ModList.getModContainerById(modid);
+        if(modid.equals("minecraft") || modid.equals("forge"))
             CoreLib.LOGGER.warn("Mod is creating a resource generator with modid '" + modid + "'!");
+        else if(modContainer.isEmpty())
+            CoreLib.LOGGER.warn("Mod is creating a resource generator for unknown modid '" + modid + "'!");
 
         this.modid = modid;
         this.cache = cache;
 
-        Optional<? extends ModContainer> modContainer = ModList.getModContainerById(modid);
         this.modName = modContainer.map(ModContainer::getModInfo).map(IModInfo::getDisplayName).orElse(modid);
     }
 

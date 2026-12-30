@@ -22,8 +22,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.common.crafting.conditions.ICondition;
-import net.minecraftforge.fml.ModLoadingContext;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.RegisterEvent;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -51,14 +50,10 @@ public class RegistrationHandler {
     public static synchronized RegistrationHandler get(String modid){
         if(!RegistryUtil.isValidNamespace(modid))
             throw new IllegalArgumentException("Modid '" + modid + "' must only contain characters [a-z0-9_.-]!");
-        //noinspection removal
-        String activeMod = ModLoadingContext.get().getActiveNamespace();
-        if(activeMod != null && !activeMod.equals("minecraft") && !activeMod.equals("forge")){
-            if(!activeMod.equals(modid))
-                //noinspection removal
-                CoreLib.LOGGER.warn("Mod '" + ModLoadingContext.get().getContainer().getModInfo().getDisplayName() + "' is requesting registration helper for different modid '" + modid + "'!");
-        }else if(modid.equals("minecraft") || modid.equals("forge"))
+        if(modid.equals("minecraft") || modid.equals("forge"))
             CoreLib.LOGGER.warn("Mod is requesting registration helper for modid '" + modid + "'!");
+        else if(!ModList.isLoaded(modid))
+            CoreLib.LOGGER.warn("Mod is requesting registration helper for unknown modid '" + modid + "'!");
 
         return REGISTRATION_HELPER_MAP.computeIfAbsent(modid, RegistrationHandler::new);
     }
@@ -79,8 +74,7 @@ public class RegistrationHandler {
 
     private RegistrationHandler(String modid){
         this.modid = modid;
-        //noinspection removal
-        RegisterEvent.getBus(FMLJavaModLoadingContext.get().getModBusGroup()).addListener(this::handleRegisterEvent);
+        RegisterEvent.getBus(RegistryUtil.getModBusGroup(modid)).addListener(this::handleRegisterEvent);
     }
 
     public void registerBlock(String identifier, Supplier<Block> block){

@@ -17,7 +17,8 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.forgespi.language.IModFileInfo;
 import net.minecraftforge.network.Channel;
 import net.minecraftforge.network.ChannelBuilder;
 import net.minecraftforge.network.PacketDistributor;
@@ -44,14 +45,10 @@ public class PacketChannel {
             throw new IllegalArgumentException("Modid '" + modid + "' must only contain characters [a-z0-9_.-]!");
         if(!RegistryUtil.isValidNamespace(channelName))
             throw new IllegalArgumentException("Channel name '" + channelName + "' must only contain characters [a-z0-9_.-]!");
-        //noinspection removal
-        String activeMod = ModLoadingContext.get().getActiveNamespace();
-        if(activeMod != null && !activeMod.equals("minecraft") && !activeMod.equals("forge")){
-            if(!activeMod.equals(modid))
-                //noinspection removal
-                CoreLib.LOGGER.warn("Mod '{}' is creating a packet channel for different modid '{}'!", ModLoadingContext.get().getContainer().getModInfo().getDisplayName(), modid);
-        }else if(modid.equals("minecraft") || modid.equals("forge"))
+        if(modid.equals("minecraft") || modid.equals("forge"))
             CoreLib.LOGGER.warn("Mod is creating a packet channel for modid '{}'!", modid);
+        else if(!ModList.isLoaded(modid))
+            CoreLib.LOGGER.warn("Mod is creating a packet channel for unknown modid '{}'!", modid);
 
         return new PacketChannel(modid, channelName);
     }
@@ -66,8 +63,14 @@ public class PacketChannel {
 
     @Deprecated
     public static PacketChannel create(){
-        //noinspection removal
-        return create(ModLoadingContext.get().getActiveNamespace(), "main");
+        // Find the mod which the calling class belongs to
+        Class<?> caller = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).getCallerClass();
+        String moduleName = caller.getModule().getName();
+        for(IModFileInfo file : ModList.getModFiles()){
+            if(file.moduleName().equals(moduleName) && file.getMods().size() == 1)
+                return create(file.getMods().getFirst().getModId(), "main");
+        }
+        throw new IllegalStateException("Could not determine the modid for class '" + caller.getName() + "', use 'PacketChannel#create(String modid)' instead!");
     }
 
     private final String modid, name;
