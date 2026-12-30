@@ -1,3 +1,6 @@
+### SuperMartijn642's Core Lib 1.1.30.1
+- Fixed items using `BaseBlockItem` not appearing in the creative search tab
+
 ### SuperMartijn642's Core Lib 1.1.30
 - Added `TextComponents#dimension(int)`
 - Deprecated `TextComponents#dimension(DimensionType)`
