@@ -1,3 +1,6 @@
+### SuperMartijn642's Core Lib 1.1.30.1
+- Fixed `BlockProperties#fromVanilla` not keeping default loot tables
+
 ### SuperMartijn642's Core Lib 1.1.30
 - Fixed item tooltips in `WidgetContainerScreen` being offset from the cursor
 - Fixed crash in `TextFieldWidget` when selection starts left of the visible text
