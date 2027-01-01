@@ -14,6 +14,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.neoforged.neoforge.client.event.ContainerScreenEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -27,6 +28,17 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
 
     public static <T extends Widget, X extends BaseContainer> WidgetContainerScreen<T,X> of(T widget, X container, boolean drawSlots){
         return new WidgetContainerScreen<>(widget, container, drawSlots);
+    }
+
+    private static final boolean HAS_SCREEN_FOREGROUND_EVENT = hasScreenForegroundEvent();
+
+    private static boolean hasScreenForegroundEvent(){
+        try{
+            Class.forName("net.neoforged.neoforge.client.event.ScreenEvent$Render$Foreground", false, WidgetContainerScreen.class.getClassLoader());
+            return true;
+        }catch(ClassNotFoundException ignore){
+            return false;
+        }
     }
 
     private final MutableWidgetRenderContext widgetRenderContext = MutableWidgetRenderContext.create(this::getWidgetX, this::getWidgetY);
@@ -195,6 +207,10 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
 
         guiGraphics.pose().popMatrix();
 
+        // NeoForge posts this event without the screen's translation
+        if(HAS_SCREEN_FOREGROUND_EVENT)
+            ScreenForegroundEvent.post(this, guiGraphics, mouseX, mouseY, partialTicks);
+
         this.extractTooltip(guiGraphics, mouseX, mouseY);
 
         this.extractCarriedItem(guiGraphics, mouseX, mouseY);
@@ -273,5 +289,15 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
     public Component getNarrationMessage(){
         Component message = this.widget.getNarrationMessage();
         return message == null ? TextComponents.empty().get() : message;
+    }
+
+    /**
+     * Separate class, as NeoForge versions before 26.1.2.99 may not have the event
+     */
+    private static class ScreenForegroundEvent {
+
+        private static void post(AbstractContainerScreen<?> screen, GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks){
+            NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Foreground(screen, guiGraphics, mouseX, mouseY, partialTicks));
+        }
     }
 }
