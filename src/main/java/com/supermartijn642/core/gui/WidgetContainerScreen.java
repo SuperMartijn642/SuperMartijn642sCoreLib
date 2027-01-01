@@ -219,9 +219,10 @@ public class WidgetContainerScreen<T extends Widget, X extends BaseContainer> ex
         // Render the widget's foreground
         this.widget.renderForeground(this.widgetRenderContext, helper, offsetMouseX, offsetMouseY);
 
-        NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Foreground(this, guiGraphics));
-
         guiGraphics.pose().popMatrix();
+
+        // NeoForge posts this event without the screen's translation
+        NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Foreground(this, guiGraphics));
 
         this.extractCarriedItem(guiGraphics);
 
