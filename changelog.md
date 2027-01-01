@@ -1,3 +1,6 @@
+### SuperMartijn642's Core Lib 1.1.30.1
+- Fixed other mods' overlays not showing in container screens on newer NeoForge versions
+
 ### SuperMartijn642's Core Lib 1.1.30
 - Fixed `AdvancementGenerator` not finding reward loot tables
 - Fixed load conditions from `AdvancementGenerator` being ignored
